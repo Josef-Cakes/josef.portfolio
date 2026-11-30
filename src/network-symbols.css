@@ -1,0 +1,4 @@
+.network-legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 16px;border-bottom:1px solid #d5e3d4;color:#31533d}
+.network-legend-item{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;line-height:1.2}
+.network-legend-item svg{width:26px;height:26px;flex:none}
+.network-legend-icon,.diagram-device-icon{fill:none;stroke:#416d52;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}

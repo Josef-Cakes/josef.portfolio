@@ -1,0 +1,329 @@
+import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
+import { isSwitch, NetworkDeviceIcon, NetworkLegend } from './NetworkSymbols';
+import { LabBrief, LabQuickCheck } from './LabMission';
+import { HsrpFailover } from './HsrpFailover';
+import { PacketEnvelope, PacketJourneyPlayback, PacketJourneySetup, revealPacketJourney, usePacketJourney, type PacketJourney } from './PacketJourney';
+import { findPhysicalPath, findVlanPath, getAccessVlans } from './packetJourney';
+import { buildHsrpScenario } from './hsrpScenario';
+import { ACL_SERVICES, buildAclScenario, type AclService } from './aclScenario';
+import { buildNatScenario } from './natScenario';
+import { buildOspfScenario, OSPF_DAY28_COSTS } from './ospfScenario';
+import { OspfOutageMarker, OspfRoutePanel, toggleOspfLink } from './OspfRoutePanel';
+import { OspfTopology } from './OspfTopology';
+import { labHref } from './portfolioRoutes';
+import packetLabs from './data/packet-labs.json';
+import evidenceByLab from './data/packet-lab-evidence.json';
+import './packet-labs.css';
+
+export type PacketLab = typeof packetLabs[number];
+type Device = PacketLab['devices'][number];
+type Link = PacketLab['links'][number];
+type Selection = { kind: 'device'; id: string } | { kind: 'link'; id: string };
+const ospfDay28Links = [
+  {id:'link-1', label:'R1 ↔ R2'},
+  {id:'link-4', label:'R2 ↔ SW3'},
+  {id:'link-6', label:'SW3 ↔ R4'},
+  {id:'link-7', label:'R4 ↔ R3'},
+];
+
+type Point = { x: number; y: number };
+function positions(devices: Device[], mobile: boolean): Map<string, Point> {
+  const xs = devices.map(device => device.x);
+  const ys = devices.map(device => device.y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const scale = (value: number, min: number, max: number) => max === min ? .5 : (value - min) / (max - min);
+  return new Map(devices.map(device => {
+    const x = scale(device.x, minX, maxX), y = scale(device.y, minY, maxY);
+    return [device.id, mobile ? {x:70 + y * 480, y:70 + x * 640} : {x:70 + x * 860, y:65 + y * 390}];
+  }));
+}
+
+function TopologyGraph({lab, mobile = false, preview = false, selection, stepIndex, journey, vlans, poweredOff, activeGateway, translatingAt, ospf, onSelect}: {
+  lab: PacketLab;
+  mobile?: boolean;
+  preview?: boolean;
+  selection?: Selection;
+  stepIndex?: number | null;
+  journey?: PacketJourney;
+  vlans?: ReadonlyMap<string, number>;
+  poweredOff?: ReadonlySet<string>;
+  activeGateway?: string | null;
+  translatingAt?: string;
+  ospf?: {path?: {nodes: string[]; links: string[]}; disabledLinks: ReadonlySet<string>};
+  onSelect?: (selection: Selection) => void;
+}) {
+  const points = positions(lab.devices, mobile);
+  const step = stepIndex == null ? undefined : lab.steps[stepIndex];
+  const hasEndpoints = Boolean(journey?.selection.sourceId && journey.selection.destinationId);
+  const path = journey?.path ?? (!step && !hasEndpoints ? ospf?.path : undefined);
+  const highlight = path ? {devices:path.nodes, links:path.links} : step;
+  const activeDevices = new Set(highlight?.devices ?? []);
+  const activeLinks = new Set(highlight?.links ?? []);
+  const blockedAt = journey?.playback.status === 'complete' ? journey.path?.acl?.blockedAt : null;
+  const activate = (event: KeyboardEvent<SVGGElement>, value: Selection) => {
+    if (event.key === 'Enter' || event.key === ' ') {event.preventDefault(); onSelect?.(value);}
+  };
+  return <svg className={`pl-graph ${preview ? 'pl-graph-preview' : mobile ? 'pl-graph-mobile' : 'pl-graph-desktop'}${vlans ? ' pl-graph-vlans' : ''}`} viewBox={mobile ? '0 0 620 780' : vlans ? '0 0 1000 540' : '0 0 1000 520'} role={preview ? undefined : 'group'} aria-hidden={preview || undefined} aria-label={preview ? undefined : `Interactive ${lab.title} topology. Select a device or connection.`}>
+    {lab.links.map(link => {
+      const from = points.get(link.from)!; const to = points.get(link.to)!;
+      const cut = ospf?.disabledLinks.has(link.id);
+      const offline = cut || poweredOff?.has(link.from) || poweredOff?.has(link.to);
+      const highlighted = !offline && (activeLinks.has(link.id) || (selection?.kind === 'link' && selection.id === link.id));
+      const traversing = journey?.active?.linkId === link.id;
+      return <g key={link.id} className={`pl-edge${highlighted ? ' is-highlighted' : ''}${traversing ? blockedAt ? ' is-blocked' : ' is-traversing' : ''}${offline ? ' is-offline' : highlight && !activeLinks.has(link.id) ? ' is-muted' : ''}`} role={preview ? undefined : 'button'} tabIndex={preview ? undefined : 0} aria-label={preview ? undefined : `Inspect connection ${link.from} ${link.fromPort} to ${link.to} ${link.toPort}${offline ? ', offline' : ''}`} onClick={preview ? undefined : () => onSelect?.({kind:'link',id:link.id})} onKeyDown={preview ? undefined : event => activate(event,{kind:'link',id:link.id})}>
+        <line className="pl-wire" x1={from.x} y1={from.y} x2={to.x} y2={to.y}/>
+        <line className="pl-wire-hit" x1={from.x} y1={from.y} x2={to.x} y2={to.y}/>
+        {cut && <OspfOutageMarker x={(from.x + to.x) / 2} y={(from.y + to.y) / 2}/>}
+      </g>;
+    })}
+    {lab.devices.map(device => {
+      const point = points.get(device.id)!;
+      const selected = selection?.kind === 'device' && selection.id === device.id;
+      const source = journey?.selection.sourceId === device.id;
+      const destination = journey?.selection.destinationId === device.id;
+      const vlan = vlans?.get(device.id);
+      const offline = poweredOff?.has(device.id);
+      const gateway = activeGateway === device.id;
+      const blocked = blockedAt?.deviceId === device.id;
+      const translating = translatingAt === device.id;
+      const status = blocked ? 'Blocked' : offline ? 'Off' : gateway ? 'Gateway' : translating ? 'NAT' : '';
+      return <g key={device.id} transform={`translate(${point.x} ${point.y})`} className={`pl-device${selected ? ' is-selected' : ''}${source ? ' is-ping-source' : ''}${destination ? ' is-ping-destination' : ''}${blocked ? ' is-blocked' : translating ? ' is-translating' : ''}${offline ? ' is-offline' : highlight && !activeDevices.has(device.id) && !selected && !gateway ? ' is-muted' : ''}`} role={preview ? undefined : 'button'} tabIndex={preview ? undefined : 0} aria-label={preview ? undefined : `Inspect ${device.id}, ${device.kind}${vlan ? `, VLAN ${vlan}` : ''}${status ? `, ${status}` : ''}`} aria-pressed={preview ? undefined : selected} onClick={preview ? undefined : () => onSelect?.({kind:'device',id:device.id})} onKeyDown={preview ? undefined : event => activate(event,{kind:'device',id:device.id})}>
+        <circle className="pl-device-hit" r={mobile ? 44 : 32}/>
+        {!preview && <rect className="pl-label-hit" x={mobile ? -43 : -34} y="26" width={mobile ? 86 : 68} height={vlan ? 47 : 23}/>}
+        {isSwitch(device.kind) ? <rect className="pl-device-disc" x="-24" y="-20" width="48" height="40" rx="6"/> : <circle className="pl-device-disc" r="24"/>}<NetworkDeviceIcon kind={device.kind} className="pl-icon"/>
+        {offline && <path className="pl-device-off-mark" d="M-18 18L18-18"/>}
+        <text className="pl-device-name" y="43" textAnchor="middle">{device.id}</text>
+        {vlan && <text className="pl-device-vlan" y="64" textAnchor="middle">VLAN {vlan}</text>}
+        {status && <text className="pl-device-status" y="-28" textAnchor="middle">{status}</text>}
+      </g>;
+    })}
+    {!preview && journey && <PacketEnvelope journey={journey} points={points} mobile={mobile}/>}
+  </svg>;
+}
+
+export function PacketLabCard({lab, featured = false}: {lab: PacketLab; featured?: boolean}) {
+  return <a className={`packet-lab-card${featured ? ' is-featured' : ''}`} href={labHref(lab.id)}>
+    <div className="pl-preview"><div className="pl-preview-label"><span>PACKET TRACER</span><span>DAY {lab.day}</span></div><TopologyGraph lab={lab} preview/><div className="pl-preview-footer">{lab.devices.length} DEVICES · {lab.links.length} CONNECTIONS</div></div>
+    <div className="pl-card-info"><span className="pl-card-type">{lab.category} · SIMULATED LAB</span><h3>{lab.title}</h3><p>{lab.summary}</p><span className="pl-card-action">Explore lab <span aria-hidden="true">→</span></span></div>
+  </a>;
+}
+
+function Inspector({lab, selection, vlans, poweredOff, onSelect}: {lab: PacketLab; selection: Selection; vlans?: ReadonlyMap<string, number>; poweredOff: ReadonlySet<string>; onSelect: (selection: Selection) => void}) {
+  if (selection.kind === 'link') {
+    const link = lab.links.find(item => item.id === selection.id)!;
+    return <aside className="pl-inspector" aria-label="Connection details">
+      <span className="pl-inspector-kicker">CONNECTION</span>
+      <h3 aria-live="polite">{link.from} <span aria-hidden="true">↔</span> {link.to}</h3>
+      <p>{link.media} link from the saved Packet Tracer topology.</p>
+      <dl className="pl-facts"><div><dt>{link.from}</dt><dd>{link.fromPort}</dd></div><div><dt>{link.to}</dt><dd>{link.toPort}</dd></div></dl>
+      <div className="pl-inspector-actions"><button type="button" onClick={() => onSelect({kind:'device',id:link.from})}>Inspect {link.from}</button><button type="button" onClick={() => onSelect({kind:'device',id:link.to})}>Inspect {link.to}</button></div>
+    </aside>;
+  }
+  const device = lab.devices.find(item => item.id === selection.id)!;
+  const connections = lab.links.filter(link => link.from === device.id || link.to === device.id);
+  const vlan = vlans?.get(device.id);
+  return <aside className="pl-inspector" aria-label="Device details">
+    <span className="pl-inspector-kicker">DEVICE DETAILS</span>
+    <h3 aria-live="polite">{device.id}</h3><p className="pl-device-type">{device.kind} · {device.model}{vlan && ` · VLAN ${vlan}`}{poweredOff.has(device.id) && ' · Off in demo'}</p>
+    {(device.addresses.length > 0 || device.gateway) && <dl className="pl-facts">
+      {device.addresses.map(address => <div key={`${address.ip}-${address.mask}`}><dt>Address</dt><dd>{address.ip}{address.mask ? ` · mask ${address.mask}` : ''}</dd></div>)}
+      {device.gateway && <div><dt>Gateway</dt><dd>{device.gateway}</dd></div>}
+    </dl>}
+    {device.config.length > 0 ? <details className="pl-config"><summary>Saved configuration excerpts <span aria-hidden="true">+</span></summary><pre><code>{device.config.join('\n')}</code></pre><p>Selected lines from the saved running configuration; credentials and unrelated defaults are omitted.</p></details> : <p className="pl-no-config">No relevant router or switch configuration excerpt is available for this device.</p>}
+    <h4>Connections</h4>
+    <ul className="pl-neighbors">{connections.map(link => {
+      const other = link.from === device.id ? link.to : link.from;
+      const port = link.from === device.id ? link.fromPort : link.toPort;
+      return <li key={link.id}><button type="button" onClick={() => onSelect({kind:'link',id:link.id})}><strong>{other}</strong><span>{port}</span></button></li>;
+    })}</ul>
+  </aside>;
+}
+
+function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: () => void}) {
+  const headingId = useId();
+  const [selection,setSelection] = useState<Selection>({kind:'device',id:lab.defaultDevice});
+  const [stepIndex,setStepIndex] = useState<number|null>(null);
+  const [poweredOff, setPoweredOff] = useState<ReadonlySet<string>>(() => new Set());
+  const [aclService, setAclService] = useState<AclService>('dns');
+  const [disabledLinks, setDisabledLinks] = useState<ReadonlySet<string>>(() => new Set());
+  const isVlanLab = lab.id === 'multilayer-vlans';
+  const isHsrpLab = lab.id === 'hsrp-redundancy';
+  const isAclLab = lab.id === 'extended-acls';
+  const isNatLab = lab.id === 'dynamic-nat-pat';
+  const isOspfLab = lab.id === 'ospf-part-three';
+  const mission = lab.mission;
+  const journeyDevices = useMemo(() => lab.devices.map(device => ({id:device.id, label:device.id, kind:device.kind, gateway:device.gateway, addresses:device.addresses, config:device.config})), [lab]);
+  const vlans = useMemo(() => isVlanLab ? getAccessVlans(journeyDevices, lab.links) : undefined, [isVlanLab, journeyDevices, lab.links]);
+  const scenario = useMemo(() => isHsrpLab ? buildHsrpScenario(lab.devices, lab.links, poweredOff) : null, [isHsrpLab, lab, poweredOff]);
+  const ospf = useMemo(() => isOspfLab ? buildOspfScenario(lab.links, mission.source, mission.destination, OSPF_DAY28_COSTS, disabledLinks) : null,
+    [isOspfLab, lab.links, mission, disabledLinks]);
+  const aclPath = useMemo(() => (source: string, destination: string, service: AclService) => {
+    const result = buildAclScenario(journeyDevices, lab.links, source, destination, service);
+    return result && {...result.path, acl:{
+      service:service === 'ping' ? 'ping' : service.toUpperCase(),
+      segments:result.segments,
+      blockedAt:result.blockedAt,
+    }};
+  }, [journeyDevices, lab.links]);
+  const resolvePath = useMemo(() => {
+    if (isVlanLab) return (source: string, destination: string) => findVlanPath(journeyDevices, lab.links, source, destination);
+    if (isAclLab) return (source: string, destination: string) => aclPath(source, destination, aclService);
+    if (isOspfLab) return (source: string, destination: string) => buildOspfScenario(lab.links, source, destination, OSPF_DAY28_COSTS, disabledLinks).active?.path ?? null;
+    if (!scenario) return undefined;
+    const availableDevices = journeyDevices.filter(device => !poweredOff.has(device.id));
+    const availableLinks = lab.links.filter(link => !poweredOff.has(link.from) && !poweredOff.has(link.to));
+    return (source: string, destination: string) => {
+      if (source === lab.mission.source && destination === lab.mission.destination) return scenario.path;
+      if (source === lab.mission.destination && destination === lab.mission.source) {
+        return scenario.path && {nodes:[...scenario.path.nodes].reverse(), links:[...scenario.path.links].reverse()};
+      }
+      return findPhysicalPath(availableDevices, availableLinks, source, destination);
+    };
+  }, [isVlanLab, isAclLab, isOspfLab, aclPath, aclService, disabledLinks, journeyDevices, lab, poweredOff, scenario]);
+  const journey = usePacketJourney(journeyDevices, lab.links, {resolvePath});
+  const journeyRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!document.hidden && (journey.playback.status === 'playing' || journey.playback.status === 'paused')) revealPacketJourney(journeyRef.current);
+  }, [journey.playback.run, journey.playback.status]);
+  const select = (value: Selection) => {
+    if (value.kind === 'device' && !poweredOff.has(value.id)) journey.choose(value.id);
+    setSelection(value);
+    setStepIndex(null);
+  };
+  const goTo = (index: number) => {
+    if (index < 0 || index >= lab.steps.length) return;
+    journey.reset();
+    setStepIndex(index);
+    setSelection({kind:'device',id:lab.steps[index].devices[0]});
+  };
+  function togglePower(device: string) {
+    const next = new Set(poweredOff);
+    if (next.has(device)) next.delete(device);
+    else next.add(device);
+    const nextScenario = buildHsrpScenario(lab.devices, lab.links, next);
+    setPoweredOff(next);
+    setStepIndex(null);
+    journey.playExample(lab.mission.source, lab.mission.destination, nextScenario.path);
+  }
+  function toggleLink(id: string) {
+    const next = toggleOspfLink(disabledLinks, id);
+    const route = buildOspfScenario(lab.links, mission.source, mission.destination, OSPF_DAY28_COSTS, next).active;
+    setDisabledLinks(next);
+    setStepIndex(null);
+    journey.playExample(mission.source, mission.destination, route?.path ?? null);
+  }
+  const step = stepIndex === null ? undefined : lab.steps[stepIndex];
+  const {sourceId, destinationId} = journey.selection;
+  const showingFailover = isHsrpLab && (sourceId === lab.mission.source && destinationId === lab.mission.destination ||
+    sourceId === lab.mission.destination && destinationId === lab.mission.source);
+  const nat = useMemo(() => isNatLab ? buildNatScenario(journeyDevices, lab.links, journey.path) : null, [isNatLab, journeyDevices, lab.links, journey.path]);
+  const frame = nat?.frames[journey.playback.segment];
+  const stepText = !frame?.change || !nat ? undefined : frame.change === 'translate-source'
+    ? `${nat.routerId} rewrites the source to ${nat.outsideIp}.`
+    : `${nat.routerId} restores the destination to ${nat.privateIp}.`;
+  const addresses = nat && frame ? {
+    sourceIp:frame.sourceIp,
+    destinationIp:frame.destinationIp,
+    changed:frame.change === 'translate-source' ? 'source' as const : frame.change === 'restore-destination' ? 'destination' as const : undefined,
+    mapping:`${nat.privateIp} ↔ ${nat.outsideIp}`,
+  } : undefined;
+  let playbackNote: string | undefined;
+  if (showingFailover) playbackNote = 'Illustrated route after failover settles. The example reply retraces the same links.';
+  if (isAclLab) playbackNote = 'Illustrates the saved ACL checks on this path. Service availability is separate.';
+  if (isNatLab) playbackNote = nat ? 'Illustrates address translation on the request and reply.' : 'Run the lab example to see which addresses change at R1.';
+  if (isOspfLab) playbackNote = 'Illustrates the result after OSPF recalculates. Transit costs use assumed link speeds.';
+  const ospfMap = ospf ? {path:ospf.active?.path, disabledLinks} : undefined;
+  return <section className="pl-explorer" aria-labelledby={headingId}>
+    <LabBrief mission={lab.mission} headingId={headingId} runLabel={isAclLab ? 'Run DNS example' : undefined} onRun={() => {
+      setStepIndex(null);
+      if (isAclLab) {
+        setAclService('dns');
+        journey.playExample(lab.mission.source, lab.mission.destination, aclPath(lab.mission.source, lab.mission.destination, 'dns'));
+        return;
+      }
+      journey.playExample(lab.mission.source, lab.mission.destination);
+    }}/>
+    <PacketJourneySetup journey={journey} poweredOff={poweredOff} title={isAclLab ? 'Traffic endpoints' : undefined} compact/>
+    <div className="pl-workspace">
+      <div className="pl-canvas">
+        <div className="packet-visual" ref={journeyRef}>
+          {scenario && <HsrpFailover scenario={scenario} poweredOff={poweredOff} onToggle={togglePower}/>}
+          {ospf && <OspfRoutePanel scenario={ospf} endpoints={`${mission.source} → ${mission.destination}`} links={ospfDay28Links}
+            disabledLinks={disabledLinks} onToggle={toggleLink} routeName={() => 'Via R2 and R4'} onJumpToRing={onJumpToRing}/>}
+          {isAclLab && <label className="pl-traffic-control">Traffic type
+            <select value={aclService} onChange={event => {
+              const service = event.currentTarget.value as AclService;
+              setAclService(service);
+              if (sourceId && destinationId) journey.playExample(sourceId, destinationId, aclPath(sourceId, destinationId, service));
+            }}>
+              {Object.entries(ACL_SERVICES).map(([key, service]) => <option key={key} value={key}>{service.label}</option>)}
+            </select>
+          </label>}
+          <NetworkLegend hasServer={lab.devices.some(device => device.kind === 'Server')}/>
+          <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select}/>
+          <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select} mobile/>
+          <PacketJourneyPlayback journey={journey} devices={journeyDevices} showPath={isVlanLab || isOspfLab || showingFailover} note={playbackNote} addresses={addresses} stepText={stepText}/>
+        </div>
+        <LabQuickCheck mission={lab.mission}/>
+        <details className="pl-connection-list"><summary>View all connections <span aria-hidden="true">+</span></summary><ul>{lab.links.map(link => <li key={link.id}><button type="button" onClick={() => select({kind:'link',id:link.id})}><strong>{link.from} · {link.to}</strong><span>{link.fromPort} ↔ {link.toPort}</span></button></li>)}</ul></details>
+      </div>
+      <Inspector lab={lab} selection={selection} vlans={vlans} poweredOff={poweredOff} onSelect={select}/>
+    </div>
+    <details className="pl-guide"><summary>Explore the saved configuration <span aria-hidden="true">+</span></summary><div className="pl-tour">
+      <div aria-live="polite" aria-atomic="true"><strong>{step ? `${stepIndex! + 1} / ${lab.steps.length} · ${step.title}` : 'Configuration guide'}</strong><p>{step ? step.description : 'Explore the key settings and connections in this lab.'}</p></div>
+      <div className="pl-tour-controls">{stepIndex === null ? <button type="button" onClick={() => goTo(0)}>Start guide</button> : <><button type="button" disabled={stepIndex === 0} onClick={() => goTo(stepIndex - 1)}>Previous</button><button type="button" disabled={stepIndex === lab.steps.length - 1} onClick={() => goTo(stepIndex + 1)}>Next</button><button type="button" onClick={() => {setStepIndex(null);setSelection({kind:'device',id:lab.defaultDevice});}}>Overview</button></>}</div>
+    </div></details>
+  </section>;
+}
+
+function LabEvidence({lab}: {lab: PacketLab}) {
+  const evidence = Object.entries(evidenceByLab).find(([id]) => id === lab.id)?.[1];
+  if (!evidence) return null;
+  const source = `Jeremy’s IT Lab · CCNA 200-301 · Day ${lab.day}`;
+  const report = [
+    lab.title, source, lab.source, '',
+    'Saved configuration compared with the course starter', evidence.finding,
+    '', `Device: ${evidence.device} · selected running configuration`, evidence.excerpt,
+    '', 'Verification: open the two files in Packet Tracer and compare show running-config on this device.',
+    'This comparison checks saved settings. Connectivity requires a separate runtime test.',
+    '', `Starter SHA-256: ${evidence.starterSha256}`, `Saved SHA-256:   ${lab.sha256}`,
+  ].join('\n');
+  return <details className="pl-source-note pl-evidence">
+    <summary>View lab evidence <span aria-hidden="true">+</span></summary>
+    <p>{source}<br/><strong>{lab.source}</strong></p>
+    <p>Compared with the course starter, the saved file shows this change on <strong>{evidence.device}</strong>: {evidence.finding}</p>
+    <pre><code>{evidence.excerpt}</code></pre>
+    <p>To verify, open both files in Packet Tracer and run <code>show running-config</code> on {evidence.device}. This comparison checks the saved settings.</p>
+    <a download={`${lab.id}-evidence.txt`} href={`data:text/plain;charset=utf-8,${encodeURIComponent(report)}`}>Download evidence with file fingerprints (.txt)</a>
+  </details>;
+}
+
+export function PacketLabDetail({lab, nextLab, mainRef}: {lab: PacketLab; nextLab: PacketLab; mainRef: RefObject<HTMLElement|null>}) {
+  const ringRef = useRef<HTMLDetailsElement>(null);
+  const ringSummaryRef = useRef<HTMLElement>(null);
+  const hasRingExample = lab.id === 'ospf-part-three';
+
+  function jumpToRing() {
+    const ring = ringRef.current;
+    if (!ring) return;
+    ring.open = true;
+    ringSummaryRef.current?.focus({preventScroll:true});
+    ring.scrollIntoView({block:'start', behavior:'instant'});
+  }
+
+  return <main className="detail-page pl-lab-page" ref={mainRef} tabIndex={-1}><div className="container">
+    <a className="back" href="#projects"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>All projects</a>
+    <div className="detail-heading"><div><div className="eyebrow"><span className="dot"/> PACKET TRACER LAB / DAY {lab.day}</div><h1>{lab.title}<span className="period">.</span></h1></div></div>
+    <LabEvidence key={lab.id} lab={lab}/>
+    <PacketLabExplorer key={lab.id} lab={lab} onJumpToRing={hasRingExample ? jumpToRing : undefined}/>
+    {hasRingExample && <details ref={ringRef} className="ospf-ring-example">
+      <summary ref={ringSummaryRef} className="ospf-ring-summary">
+        <strong><small>Separate example</small>OSPF ring failover</strong>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <OspfTopology embedded/>
+    </details>}
+    <div className="next-project"><div><span>KEEP EXPLORING</span><h2>Another lab, another idea.</h2></div><a href={labHref(nextLab.id)} aria-label={`Next lab: ${nextLab.title}`}>Next lab <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+  </div></main>;
+}

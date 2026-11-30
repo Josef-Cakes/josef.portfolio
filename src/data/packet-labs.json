@@ -1,0 +1,1806 @@
+[
+  {
+    "id": "multilayer-vlans",
+    "title": "Multilayer switching & VLANs",
+    "category": "SWITCHING & ROUTING",
+    "summary": "Explore VLAN access ports, a trunk, and inter-VLAN routing on the multilayer switch.",
+    "goal": "Understand how three VLANs connect through SW2 and reach the router.",
+    "mission": {
+      "title": "Connect two departments",
+      "scenario": "Two departments share a switch network. As their network tech, find where traffic crosses from one department’s VLAN to the other.",
+      "learn": "See where an access port, a trunk, and a VLAN gateway each fit.",
+      "source": "PC1",
+      "destination": "PC5",
+      "question": "Which switch routes between VLAN 10 and VLAN 20?",
+      "answer": "SW2 is the gateway for both VLANs. The trunk from SW1 carries PC1’s VLAN 10 traffic to SW2, which can then route it to PC5 on VLAN 20."
+    },
+    "tags": [
+      "VLANs",
+      "Inter-VLAN routing",
+      "Packet Tracer"
+    ],
+    "defaultDevice": "SW2",
+    "day": 18,
+    "source": "Day 18 Lab - Multilayer Switching.pkt",
+    "sha256": "0532cf32a594395cf797e9950694194d1febcc02c9e5f752c5acbeda5c2e8762",
+    "devices": [
+      {
+        "id": "R1",
+        "kind": "Router",
+        "model": "2911",
+        "x": 894.5,
+        "y": 20.0,
+        "addresses": [
+          {
+            "ip": "1.1.1.2",
+            "mask": "255.255.255.0"
+          },
+          {
+            "ip": "10.0.0.194",
+            "mask": "255.255.255.252"
+          }
+        ],
+        "gateway": "",
+        "config": [
+          "interface GigabitEthernet0/0",
+          " ip address 10.0.0.194 255.255.255.252",
+          "!",
+          "interface GigabitEthernet0/0/0",
+          " ip address 1.1.1.2 255.255.255.0",
+          "!",
+          "ip route 0.0.0.0 0.0.0.0 GigabitEthernet0/0"
+        ]
+      },
+      {
+        "id": "SW1",
+        "kind": "Switch",
+        "model": "2960-24TT",
+        "x": 678.0,
+        "y": 160.0,
+        "addresses": [],
+        "gateway": "",
+        "config": [
+          "interface FastEthernet0/1",
+          " switchport access vlan 10",
+          " switchport mode access",
+          "!",
+          "interface FastEthernet0/2",
+          " switchport access vlan 10",
+          " switchport mode access",
+          "!",
+          "interface FastEthernet0/3",
+          " switchport access vlan 30",
+          " switchport mode access",
+          "!",
+          "interface FastEthernet0/4",
+          " switchport access vlan 30",
+          " switchport mode access",
+          "!",
+          "interface GigabitEthernet0/1",
+          " switchport trunk allowed vlan 10,30",
+          " switchport mode trunk"
+        ]
+      },
+      {
+        "id": "PC7",
+        "kind": "PC",
+        "model": "PC-PT",
+        "x": 1040.5,
+        "y": 165.0,
+        "addresses": [
+          {
+            "ip": "10.0.0.3",
+            "mask": "255.255.255.192"
+          }
+        ],
+        "gateway": "10.0.0.62",
+        "config": []
+      },
+      {
+        "id": "PC1",
+        "kind": "PC",
+        "model": "PC-PT",
+        "x": 694.5,
+        "y": 68.0,
+        "addresses": [
+          {
+            "ip": "10.0.0.1",
+            "mask": "255.255.255.192"
+          }
+        ],
+        "gateway": "10.0.0.62",
+        "config": []
+      },
+      {
+        "id": "PC2",
+        "kind": "PC",
+        "model": "PC-PT",
+        "x": 578.5,
+        "y": 77.0,
+        "addresses": [
+          {
+            "ip": "10.0.0.2",
+            "mask": "255.255.255.192"
+          }
+        ],
+        "gateway": "10.0.0.62",
+        "config": []
+      },
+      {
+        "id": "PC3",
+        "kind": "PC",
+        "model": "PC-PT",
+        "x": 531.5,
+        "y": 205.0,
+        "addresses": [
+          {
+            "ip": "10.0.0.129",
+            "mask": "255.255.255.192"
+          }
+        ],
+        "gateway": "10.0.0.190",
+        "config": []
+      },
+      {
+        "id": "PC4",
+        "kind": "PC",
+        "model": "PC-PT",
+        "x": 595.5,
+        "y": 270.0,
+        "addresses": [
+          {
+            "ip": "10.0.0.130",
+            "mask": "255.255.255.192"
+          }
+        ],
+        "gateway": "10.0.0.190",
+        "config": []
+      },
+      {
+        "id": "PC5",
+        "kind": "PC",
+        "model": "PC-PT",
+        "x": 893.5,
+        "y": 271.0,
+        "addresses": [
+          {
+            "ip": "10.0.0.65",
+            "mask": "255.255.255.192"
+          }
+        ],
+        "gateway": "10.0.0.126",
+        "config": []
+      },
+      {
+        "id": "PC6",
+        "kind": "PC",
+        "model": "PC-PT",
+        "x": 1037.5,
+        "y": 227.0,
+        "addresses": [
+          {
+            "ip": "10.0.0.4",
+            "mask": "255.255.255.192"
+          }
+        ],
+        "gateway": "10.0.0.62",
+        "config": []
+      },
+      {
+        "id": "INTERNET",
+        "kind": "Router",
+        "model": "2911",
+        "x": 1060.5,
+        "y": 21.0,
+        "addresses": [
+          {
+            "ip": "1.1.1.1",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "",
+        "config": [
+          "interface GigabitEthernet0/0/0",
+          " ip address 1.1.1.1 255.255.255.0",
+          "!",
+          "ip route 0.0.0.0 0.0.0.0 1.1.1.2"
+        ]
+      },
+      {
+        "id": "SW2",
+        "kind": "Layer 3 switch",
+        "model": "3650-24PS",
+        "x": 898.0,
+        "y": 165.0,
+        "addresses": [
+          {
+            "ip": "10.0.0.193",
+            "mask": "255.255.255.252"
+          }
+        ],
+        "gateway": "",
+        "config": [
+          "ip routing",
+          "!",
+          "interface GigabitEthernet1/0/1",
+          " switchport trunk allowed vlan 10,30",
+          " switchport mode trunk",
+          "!",
+          "interface GigabitEthernet1/0/2",
+          " no switchport",
+          " ip address 10.0.0.193 255.255.255.252",
+          "!",
+          "interface GigabitEthernet1/0/3",
+          " switchport access vlan 20",
+          " switchport mode access",
+          "!",
+          "interface GigabitEthernet1/0/4",
+          " switchport access vlan 10",
+          " switchport mode access",
+          "!",
+          "interface GigabitEthernet1/0/5",
+          " switchport access vlan 10",
+          " switchport mode access",
+          "!",
+          "interface Vlan10",
+          " ip address 10.0.0.62 255.255.255.192",
+          "!",
+          "interface Vlan20",
+          " ip address 10.0.0.126 255.255.255.192",
+          "!",
+          "interface Vlan30",
+          " ip address 10.0.0.190 255.255.255.192",
+          "!",
+          "ip route 0.0.0.0 0.0.0.0 10.0.0.194"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "id": "link-1",
+        "from": "SW1",
+        "to": "PC1",
+        "fromPort": "FastEthernet0/1",
+        "toPort": "FastEthernet0",
+        "media": "Copper"
+      },
+      {
+        "id": "link-2",
+        "from": "SW1",
+        "to": "PC2",
+        "fromPort": "FastEthernet0/2",
+        "toPort": "FastEthernet0",
+        "media": "Copper"
+      },
+      {
+        "id": "link-3",
+        "from": "SW1",
+        "to": "PC3",
+        "fromPort": "FastEthernet0/3",
+        "toPort": "FastEthernet0",
+        "media": "Copper"
+      },
+      {
+        "id": "link-4",
+        "from": "SW1",
+        "to": "PC4",
+        "fromPort": "FastEthernet0/4",
+        "toPort": "FastEthernet0",
+        "media": "Copper"
+      },
+      {
+        "id": "link-5",
+        "from": "R1",
+        "to": "INTERNET",
+        "fromPort": "GigabitEthernet0/0/0",
+        "toPort": "GigabitEthernet0/0/0",
+        "media": "Fiber"
+      },
+      {
+        "id": "link-6",
+        "from": "SW2",
+        "to": "SW1",
+        "fromPort": "GigabitEthernet1/0/1",
+        "toPort": "GigabitEthernet0/1",
+        "media": "Copper"
+      },
+      {
+        "id": "link-7",
+        "from": "SW2",
+        "to": "R1",
+        "fromPort": "GigabitEthernet1/0/2",
+        "toPort": "GigabitEthernet0/0",
+        "media": "Copper"
+      },
+      {
+        "id": "link-8",
+        "from": "SW2",
+        "to": "PC5",
+        "fromPort": "GigabitEthernet1/0/3",
+        "toPort": "FastEthernet0",
+        "media": "Copper"
+      },
+      {
+        "id": "link-9",
+        "from": "SW2",
+        "to": "PC6",
+        "fromPort": "GigabitEthernet1/0/4",
+        "toPort": "FastEthernet0",
+        "media": "Copper"
+      },
+      {
+        "id": "link-10",
+        "from": "SW2",
+        "to": "PC7",
+        "fromPort": "GigabitEthernet1/0/5",
+        "toPort": "FastEthernet0",
+        "media": "Copper"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Access VLANs",
+        "description": "SW1 places FastEthernet0/1–0/2 in VLAN 10 and FastEthernet0/3–0/4 in VLAN 30.",
+        "devices": [
+          "SW1",
+          "PC1",
+          "PC2",
+          "PC3",
+          "PC4"
+        ],
+        "links": [
+          "link-1",
+          "link-2",
+          "link-3",
+          "link-4"
+        ]
+      },
+      {
+        "title": "Trunk between switches",
+        "description": "The link from SW1 to SW2 is configured as a trunk allowing VLANs 10 and 30.",
+        "devices": [
+          "SW1",
+          "SW2"
+        ],
+        "links": [
+          "link-6"
+        ]
+      },
+      {
+        "title": "Inter-VLAN routing",
+        "description": "SW2 has IP routing enabled and gateway interfaces for VLANs 10, 20, and 30.",
+        "devices": [
+          "SW2",
+          "PC5",
+          "PC6",
+          "PC7"
+        ],
+        "links": [
+          "link-8",
+          "link-9",
+          "link-10"
+        ]
+      },
+      {
+        "title": "Routed uplink",
+        "description": "SW2 and R1 use 10.0.0.193 and 10.0.0.194 on their point-to-point link; SW2 has a default route toward R1.",
+        "devices": [
+          "SW2",
+          "R1",
+          "INTERNET"
+        ],
+        "links": [
+          "link-7",
+          "link-5"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ospf-part-three",
+    "title": "OSPF routing across a network",
+    "category": "DYNAMIC ROUTING",
+    "summary": "Follow the saved OSPF Area 0 configuration across five routers and an ISP connection.",
+    "goal": "Explore the OSPF interfaces, shared segment, and default route in this topology.",
+    "mission": {
+      "title": "Link two office networks",
+      "scenario": "A branch office needs to reach another office’s workstation. Trace the exchange and spot the routers that link their networks.",
+      "learn": "Understand how OSPF helps routers learn about remote networks.",
+      "source": "PC1",
+      "destination": "PC2",
+      "question": "Where does PC1 send traffic for the other network first?",
+      "answer": "PC1 sends it to its local gateway, R1, through SW1. R1 then uses its routing table to choose a next hop toward PC2’s network."
+    },
+    "tags": [
+      "OSPF Area 0",
+      "Routing",
+      "Packet Tracer"
+    ],
+    "defaultDevice": "R1",
+    "day": 28,
+    "source": "Day 28 Lab - OSPF (Part 3).pkt",
+    "sha256": "5ece47955a4e330f0a3788abd5d48abd6c6a4f8492094970acb3d9f84a8ce8ec",
+    "devices": [
+      {
+        "id": "R2",
+        "kind": "Router",
+        "model": "2911",
+        "x": 566.5,
+        "y": 194.0,
+        "addresses": [
+          {
+            "ip": "192.168.12.2",
+            "mask": "255.255.255.252"
+          },
+          {
+            "ip": "192.168.245.1",
+            "mask": "255.255.255.248"
+          }
+        ],
+        "gateway": "",
+        "config": [
+          "interface GigabitEthernet0/0",
+          " ip address 192.168.245.1 255.255.255.248",
+          "!",
+          "interface Serial0/0/0",
+          " ip address 192.168.12.2 255.255.255.252",
+          " ip ospf 1 area 0",
+          "!",
+          "router ospf 1",
+          " network 192.168.245.1 0.0.0.0 area 0"
+        ]
+      },
+      {
+        "id": "R1",
+        "kind": "Router",
+        "model": "2911",
+        "x": 409.5,
+        "y": 194.0,
+        "addresses": [
+          {
+            "ip": "192.168.12.1",
+            "mask": "255.255.255.252"
+          },
+          {
+            "ip": "10.0.1.254",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "",
+        "config": [
+          "interface GigabitEthernet0/0",
+          " ip address 10.0.1.254 255.255.255.0",
+          " ip ospf 1 area 0",
+          "!",
+          "interface Serial0/0/0",
+          " ip address 192.168.12.1 255.255.255.252",
+          " ip ospf 1 area 0",
+          "!",
+          "router ospf 1"
+        ]
+      },
+      {
+        "id": "SW1",
+        "kind": "Switch",
+        "model": "2960-24TT",
+        "x": 307.0,
+        "y": 194.0,
+        "addresses": [],
+        "gateway": "",
+        "config": []
+      },
+      {
+        "id": "PC1",
+        "kind": "PC",
+        "model": "PC-PT",
+        "x": 210.5,
+        "y": 192.0,
+        "addresses": [
+          {
+            "ip": "10.0.1.1",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "10.0.1.254",
+        "config": []
+      },
+      {
+        "id": "SW3",
+        "kind": "Switch",
+        "model": "2960-24TT",
+        "x": 643.0,
+        "y": 273.0,
+        "addresses": [],
+        "gateway": "",
+        "config": []
+      },
+      {
+        "id": "R4",
+        "kind": "Router",
+        "model": "2911",
+        "x": 575.5,
+        "y": 335.0,
+        "addresses": [
+          {
+            "ip": "192.168.245.2",
+            "mask": "255.255.255.248"
+          },
+          {
+            "ip": "192.168.34.2",
+            "mask": "255.255.255.252"
+          }
+        ],
+        "gateway": "",
+        "config": [
+          "interface GigabitEthernet0/0",
+          " ip address 192.168.245.2 255.255.255.248",
+          "!",
+          "interface GigabitEthernet0/1",
+          " ip address 192.168.34.2 255.255.255.252",
+          "!",
+          "router ospf 1",
+          " network 192.168.34.2 0.0.0.0 area 0",
+          " network 192.168.245.2 0.0.0.0 area 0"
+        ]
+      },
+      {
+        "id": "R3",
+        "kind": "Router",
+        "model": "2911",
+        "x": 403.5,
+        "y": 332.0,
+        "addresses": [
+          {
+            "ip": "10.0.2.254",
+            "mask": "255.255.255.0"
+          },
+          {
+            "ip": "192.168.34.1",
+            "mask": "255.255.255.252"
+          }
+        ],
+        "gateway": "",
+        "config": [
+          "interface GigabitEthernet0/0",
+          " ip address 10.0.2.254 255.255.255.0",
+          "!",
+          "interface GigabitEthernet0/1",
+          " ip address 192.168.34.1 255.255.255.252",
+          "!",
+          "router ospf 1",
+          " passive-interface GigabitEthernet0/0",
+          " network 10.0.2.254 0.0.0.0 area 0",
+          " network 192.168.34.1 0.0.0.0 area 0"
+        ]
+      },
+      {
+        "id": "SW2",
+        "kind": "Switch",
+        "model": "2960-24TT",
+        "x": 298.0,
+        "y": 333.0,
+        "addresses": [],
+        "gateway": "",
+        "config": []
+      },
+      {
+        "id": "PC2",
+        "kind": "PC",
+        "model": "PC-PT",
+        "x": 215.5,
+        "y": 344.0,
+        "addresses": [
+          {
+            "ip": "10.0.2.1",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "10.0.2.254",
+        "config": []
+      },
+      {
+        "id": "R5",
+        "kind": "Router",
+        "model": "2911",
+        "x": 670.5,
+        "y": 184.0,
+        "addresses": [
+          {
+            "ip": "203.0.113.1",
+            "mask": "255.255.255.252"
+          },
+          {
+            "ip": "192.168.245.3",
+            "mask": "255.255.255.248"
+          }
+        ],
+        "gateway": "",
+        "config": [
+          "interface GigabitEthernet0/0",
+          " ip address 192.168.245.3 255.255.255.248",
+          "!",
+          "interface GigabitEthernet0/0/0",
+          " ip address 203.0.113.1 255.255.255.252",
+          "!",
+          "router ospf 1",
+          " network 192.168.245.3 0.0.0.0 area 0",
+          " default-information originate",
+          "!",
+          "ip route 0.0.0.0 0.0.0.0 203.0.113.2"
+        ]
+      },
+      {
+        "id": "ISPR1",
+        "kind": "Router",
+        "model": "2911",
+        "x": 833.5,
+        "y": 181.0,
+        "addresses": [
+          {
+            "ip": "203.0.113.2",
+            "mask": "255.255.255.252"
+          }
+        ],
+        "gateway": "",
+        "config": [
+          "interface Loopback0",
+          " ip address 8.8.8.8 255.255.255.255",
+          "!",
+          "interface GigabitEthernet0/0/0",
+          " ip address 203.0.113.2 255.255.255.252",
+          "!",
+          "ip route 0.0.0.0 0.0.0.0 203.0.113.1"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "id": "link-1",
+        "from": "R1",
+        "to": "R2",
+        "fromPort": "Serial0/0/0",
+        "toPort": "Serial0/0/0",
+        "media": "Serial"
+      },
+      {
+        "id": "link-2",
+        "from": "R1",
+        "to": "SW1",
+        "fromPort": "GigabitEthernet0/0",
+        "toPort": "GigabitEthernet0/1",
+        "media": "Copper"
+      },
+      {
+        "id": "link-3",
+        "from": "PC1",
+        "to": "SW1",
+        "fromPort": "FastEthernet0",
+        "toPort": "FastEthernet0/1",
+        "media": "Copper"
+      },
+      {
+        "id": "link-4",
+        "from": "R2",
+        "to": "SW3",
+        "fromPort": "GigabitEthernet0/0",
+        "toPort": "GigabitEthernet0/1",
+        "media": "Copper"
+      },
+      {
+        "id": "link-5",
+        "from": "R5",
+        "to": "SW3",
+        "fromPort": "GigabitEthernet0/0",
+        "toPort": "GigabitEthernet0/2",
+        "media": "Copper"
+      },
+      {
+        "id": "link-6",
+        "from": "SW3",
+        "to": "R4",
+        "fromPort": "FastEthernet0/1",
+        "toPort": "GigabitEthernet0/0",
+        "media": "Copper"
+      },
+      {
+        "id": "link-7",
+        "from": "R4",
+        "to": "R3",
+        "fromPort": "GigabitEthernet0/1",
+        "toPort": "GigabitEthernet0/1",
+        "media": "Copper"
+      },
+      {
+        "id": "link-8",
+        "from": "R3",
+        "to": "SW2",
+        "fromPort": "GigabitEthernet0/0",
+        "toPort": "GigabitEthernet0/1",
+        "media": "Copper"
+      },
+      {
+        "id": "link-9",
+        "from": "SW2",
+        "to": "PC2",
+        "fromPort": "FastEthernet0/1",
+        "toPort": "FastEthernet0",
+        "media": "Copper"
+      },
+      {
+        "id": "link-10",
+        "from": "R5",
+        "to": "ISPR1",
+        "fromPort": "GigabitEthernet0/0/0",
+        "toPort": "GigabitEthernet0/0/0",
+        "media": "Fiber"
+      }
+    ],
+    "steps": [
+      {
+        "title": "PC1 and R1",
+        "description": "PC1 connects through SW1 to R1. R1’s LAN interface is configured as 10.0.1.254/24 in OSPF Area 0.",
+        "devices": [
+          "PC1",
+          "SW1",
+          "R1"
+        ],
+        "links": [
+          "link-3",
+          "link-2"
+        ]
+      },
+      {
+        "title": "Serial router link",
+        "description": "R1 and R2 connect over Serial0/0/0 using 192.168.12.1/30 and 192.168.12.2/30.",
+        "devices": [
+          "R1",
+          "R2"
+        ],
+        "links": [
+          "link-1"
+        ]
+      },
+      {
+        "title": "Shared OSPF segment",
+        "description": "R2, R4, and R5 connect through SW3 on the 192.168.245.0/29 segment.",
+        "devices": [
+          "R2",
+          "R4",
+          "R5",
+          "SW3"
+        ],
+        "links": [
+          "link-4",
+          "link-6",
+          "link-5"
+        ]
+      },
+      {
+        "title": "PC2 network",
+        "description": "R3 connects PC2 through SW2 and marks the LAN-facing OSPF interface as passive.",
+        "devices": [
+          "R3",
+          "SW2",
+          "PC2"
+        ],
+        "links": [
+          "link-8",
+          "link-9"
+        ]
+      },
+      {
+        "title": "Default route to the ISP",
+        "description": "R5 has a default route to 203.0.113.2 and is configured to originate a default route into OSPF.",
+        "devices": [
+          "R5",
+          "ISPR1"
+        ],
+        "links": [
+          "link-10"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hsrp-redundancy",
+    "title": "Gateway redundancy with HSRP",
+    "category": "HIGH AVAILABILITY",
+    "summary": "Inspect the shared gateway, router priorities, and switching links in an HSRP lab.",
+    "goal": "Explore how two routers are configured around a shared gateway address.",
+    "mission": {
+      "title": "Plan for a gateway outage",
+      "scenario": "Your office needs a backup gateway. Trace a path upstream, then compare the HSRP settings on R1 and R2.",
+      "learn": "See how two routers can provide one default gateway address for users.",
+      "source": "PC1",
+      "destination": "R3",
+      "question": "What address can the PCs keep when the active gateway changes?",
+      "answer": "The PCs keep using 10.0.1.254. Both routers share that virtual IP, so a standby router can take over without changing the PCs’ settings."
+    },
+    "tags": [
+      "HSRP",
+      "OSPF",
+      "Redundancy"
+    ],
+    "defaultDevice": "R1",
+    "day": 29,
+    "source": "Day 29 Lab - HSRP Configuration.pkt",
+    "sha256": "ba2cf45102eba6040a528544f8e47e2a24376f7390b07f7f001b8e47c0ca7a44",
+    "devices": [
+      {
+        "id": "R1",
+        "kind": "Router",
+        "model": "2911",
+        "x": 339.5,
+        "y": 205.0,
+        "addresses": [
+          {
+            "ip": "10.0.1.253",
+            "mask": "255.255.255.0"
+          },
+          {
+            "ip": "203.0.113.1",
+            "mask": "255.255.255.252"
+          }
+        ],
+        "gateway": "",
+        "config": [
+          "interface GigabitEthernet0/0",
+          " ip address 10.0.1.253 255.255.255.0",
+          " ip ospf 1 area 0",
+          " standby version 2",
+          " standby 1 ip 10.0.1.254",
+          " standby 1 priority 105",
+          " standby 1 preempt",
+          "!",
+          "interface GigabitEthernet0/1",
+          " ip address 203.0.113.1 255.255.255.252",
+          " ip ospf 1 area 0",
+          "!",
+          "router ospf 1",
+          " default-information originate",
+          "!",
+          "ip route 0.0.0.0 0.0.0.0 203.0.113.2"
+        ]
+      },
+      {
+        "id": "R2",
+        "kind": "Router",
+        "model": "2911",
+        "x": 367.5,
+        "y": 34.0,
+        "addresses": [
+          {
+            "ip": "10.0.1.252",
+            "mask": "255.255.255.0"
+          },
+          {
+            "ip": "203.0.113.5",
+            "mask": "255.255.255.252"
+          }
+        ],
+        "gateway": "",
+        "config": [
+          "interface GigabitEthernet0/0",
+          " ip address 10.0.1.252 255.255.255.0",
+          " ip ospf 1 area 0",
+          " standby version 2",
+          " standby 1 ip 10.0.1.254",
+          " standby 1 priority 80",
+          "!",
+          "interface GigabitEthernet0/1",
+          " ip address 203.0.113.5 255.255.255.252",
+          " ip ospf 1 area 0",
+          "!",
+          "router ospf 1",
+          "!",
+          "ip route 0.0.0.0 0.0.0.0 203.0.113.6"
+        ]
+      },
+      {
+        "id": "R3",
+        "kind": "Router",
+        "model": "2911",
+        "x": 230.5,
+        "y": 106.0,
+        "addresses": [
+          {
+            "ip": "203.0.113.2",
+            "mask": "255.255.255.252"
+          },
+          {
+            "ip": "203.0.113.6",
+            "mask": "255.255.255.252"
+          }
+        ],
+        "gateway": "",
+        "config": [
+          "interface Loopback0",
+          " ip address 8.8.8.8 255.255.255.255",
+          " ip ospf 1 area 0",
+          "!",
+          "interface GigabitEthernet0/0",
+          " ip address 203.0.113.2 255.255.255.252",
+          " ip ospf 1 area 0",
+          "!",
+          "interface GigabitEthernet0/1",
+          " ip address 203.0.113.6 255.255.255.252",
+          " ip ospf cost 1000",
+          " ip ospf 1 area 0",
+          "!",
+          "router ospf 1"
+        ]
+      },
+      {
+        "id": "SW2",
+        "kind": "Switch",
+        "model": "2960-24TT",
+        "x": 510.0,
+        "y": 32.0,
+        "addresses": [],
+        "gateway": "",
+        "config": [
+          "spanning-tree vlan 1 priority 28672"
+        ]
+      },
+      {
+        "id": "SW1",
+        "kind": "Switch",
+        "model": "2960-24TT",
+        "x": 505.0,
+        "y": 209.0,
+        "addresses": [],
+        "gateway": "",
+        "config": [
+          "spanning-tree vlan 1 priority 24576"
+        ]
+      },
+      {
+        "id": "SW3",
+        "kind": "Switch",
+        "model": "2960-24TT",
+        "x": 620.0,
+        "y": 208.0,
+        "addresses": [],
+        "gateway": "",
+        "config": []
+      },
+      {
+        "id": "SW4",
+        "kind": "Switch",
+        "model": "2960-24TT",
+        "x": 620.0,
+        "y": 32.0,
+        "addresses": [],
+        "gateway": "",
+        "config": []
+      },
+      {
+        "id": "PC2",
+        "kind": "PC",
+        "model": "PC-PT",
+        "x": 708.5,
+        "y": 31.0,
+        "addresses": [
+          {
+            "ip": "10.0.1.2",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "10.0.1.254",
+        "config": []
+      },
+      {
+        "id": "PC1",
+        "kind": "PC",
+        "model": "PC-PT",
+        "x": 705.5,
+        "y": 209.0,
+        "addresses": [
+          {
+            "ip": "10.0.1.1",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "10.0.1.254",
+        "config": []
+      }
+    ],
+    "links": [
+      {
+        "id": "link-1",
+        "from": "R1",
+        "to": "R3",
+        "fromPort": "GigabitEthernet0/1",
+        "toPort": "GigabitEthernet0/0",
+        "media": "Copper"
+      },
+      {
+        "id": "link-2",
+        "from": "R2",
+        "to": "R3",
+        "fromPort": "GigabitEthernet0/1",
+        "toPort": "GigabitEthernet0/1",
+        "media": "Copper"
+      },
+      {
+        "id": "link-3",
+        "from": "R1",
+        "to": "SW1",
+        "fromPort": "GigabitEthernet0/0",
+        "toPort": "GigabitEthernet0/1",
+        "media": "Copper"
+      },
+      {
+        "id": "link-4",
+        "from": "R2",
+        "to": "SW2",
+        "fromPort": "GigabitEthernet0/0",
+        "toPort": "GigabitEthernet0/1",
+        "media": "Copper"
+      },
+      {
+        "id": "link-5",
+        "from": "SW2",
+        "to": "SW1",
+        "fromPort": "GigabitEthernet0/2",
+        "toPort": "GigabitEthernet0/2",
+        "media": "Copper"
+      },
+      {
+        "id": "link-6",
+        "from": "SW3",
+        "to": "SW1",
+        "fromPort": "FastEthernet0/1",
+        "toPort": "FastEthernet0/1",
+        "media": "Copper"
+      },
+      {
+        "id": "link-7",
+        "from": "SW4",
+        "to": "SW2",
+        "fromPort": "FastEthernet0/1",
+        "toPort": "FastEthernet0/1",
+        "media": "Copper"
+      },
+      {
+        "id": "link-8",
+        "from": "SW4",
+        "to": "SW1",
+        "fromPort": "FastEthernet0/2",
+        "toPort": "FastEthernet0/2",
+        "media": "Copper"
+      },
+      {
+        "id": "link-9",
+        "from": "SW3",
+        "to": "SW2",
+        "fromPort": "FastEthernet0/2",
+        "toPort": "FastEthernet0/2",
+        "media": "Copper"
+      },
+      {
+        "id": "link-10",
+        "from": "PC1",
+        "to": "SW3",
+        "fromPort": "FastEthernet0",
+        "toPort": "FastEthernet0/3",
+        "media": "Copper"
+      },
+      {
+        "id": "link-11",
+        "from": "PC2",
+        "to": "SW4",
+        "fromPort": "FastEthernet0",
+        "toPort": "FastEthernet0/3",
+        "media": "Copper"
+      }
+    ],
+    "steps": [
+      {
+        "title": "A shared gateway",
+        "description": "PC1 and PC2 use 10.0.1.254 as their gateway. R1 and R2 both configure that HSRP virtual IP.",
+        "devices": [
+          "PC1",
+          "PC2",
+          "R1",
+          "R2"
+        ],
+        "links": []
+      },
+      {
+        "title": "Router preference",
+        "description": "R1 has HSRP priority 105 and preempt configured; R2 has priority 80. Actual active state depends on the running network.",
+        "devices": [
+          "R1",
+          "R2"
+        ],
+        "links": []
+      },
+      {
+        "title": "Switching paths",
+        "description": "SW1, SW2, SW3, and SW4 are interconnected, giving the topology multiple physical switch links.",
+        "devices": [
+          "SW1",
+          "SW2",
+          "SW3",
+          "SW4"
+        ],
+        "links": [
+          "link-5",
+          "link-6",
+          "link-8",
+          "link-9",
+          "link-7"
+        ]
+      },
+      {
+        "title": "Upstream router",
+        "description": "R1 and R2 each connect to R3. The saved R3 configuration assigns OSPF cost 1000 to its link toward R2.",
+        "devices": [
+          "R1",
+          "R2",
+          "R3"
+        ],
+        "links": [
+          "link-1",
+          "link-2"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "extended-acls",
+    "title": "Traffic filtering with extended ACLs",
+    "category": "NETWORK SECURITY",
+    "summary": "Inspect two inbound access lists and the devices and servers they relate to.",
+    "goal": "Explore how the saved ACL rules filter traffic entering R1.",
+    "mission": {
+      "title": "Investigate a DNS complaint",
+      "scenario": "A help desk ticket says PC1 can’t use SRV1 for DNS. Trace the path between them, then inspect the inbound rule on R1.",
+      "learn": "See how an extended access list can filter a specific service.",
+      "source": "PC1",
+      "destination": "SRV1",
+      "question": "Would a successful ping prove DNS is allowed?",
+      "answer": "A ping uses ICMP. R1’s saved rule blocks TCP and UDP traffic on DNS port 53 from this LAN to SRV1, so a ping alone cannot confirm that DNS works."
+    },
+    "tags": [
+      "Extended ACLs",
+      "Traffic filtering",
+      "OSPF"
+    ],
+    "defaultDevice": "R1",
+    "day": 35,
+    "source": "Day 35 Lab - Extended ACLs.pkt",
+    "sha256": "ab3627d4ec2bf76695b7b021b5a0556d0c6345a47807c0e3b1b9bc3859565232",
+    "devices": [
+      {
+        "id": "R1",
+        "kind": "Router",
+        "model": "2911",
+        "x": 317.5,
+        "y": 201.0,
+        "addresses": [
+          {
+            "ip": "203.0.113.1",
+            "mask": "255.255.255.252"
+          },
+          {
+            "ip": "172.16.1.254",
+            "mask": "255.255.255.0"
+          },
+          {
+            "ip": "172.16.2.254",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "",
+        "config": [
+          "interface GigabitEthernet0/0",
+          " ip address 172.16.1.254 255.255.255.0",
+          " ip access-group BLK-DNS in",
+          "!",
+          "interface GigabitEthernet0/1",
+          " ip address 172.16.2.254 255.255.255.0",
+          " ip access-group BLK_172.16.2.0/24-HTTP/S-SVR1 in",
+          "!",
+          "interface Serial0/0/0",
+          " ip address 203.0.113.1 255.255.255.252",
+          "!",
+          "router ospf 1",
+          " network 0.0.0.0 255.255.255.255 area 0",
+          "!",
+          "ip access-list extended BLK_172.16.2.0/24-HTTP/S-SVR1",
+          " deny ip 172.16.2.0 0.0.0.255 host 172.16.1.1",
+          " deny tcp 172.16.2.0 0.0.0.255 host 192.168.2.100 eq 443",
+          " deny tcp 172.16.2.0 0.0.0.255 host 192.168.2.100 eq www",
+          " permit ip any any",
+          "!",
+          "ip access-list extended BLK-DNS",
+          " deny tcp 172.16.1.0 0.0.0.255 host 192.168.1.100 eq domain",
+          " deny udp 172.16.1.0 0.0.0.255 host 192.168.1.100 eq domain",
+          " permit ip any any"
+        ]
+      },
+      {
+        "id": "R2",
+        "kind": "Router",
+        "model": "2911",
+        "x": 588.5,
+        "y": 199.0,
+        "addresses": [
+          {
+            "ip": "203.0.113.2",
+            "mask": "255.255.255.252"
+          },
+          {
+            "ip": "192.168.1.254",
+            "mask": "255.255.255.0"
+          },
+          {
+            "ip": "192.168.2.254",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "",
+        "config": [
+          "interface GigabitEthernet0/0",
+          " ip address 192.168.1.254 255.255.255.0",
+          "!",
+          "interface GigabitEthernet0/1",
+          " ip address 192.168.2.254 255.255.255.0",
+          "!",
+          "interface Serial0/0/0",
+          " ip address 203.0.113.2 255.255.255.252",
+          "!",
+          "router ospf 1",
+          " network 0.0.0.0 255.255.255.255 area 0"
+        ]
+      },
+      {
+        "id": "SW1",
+        "kind": "Switch",
+        "model": "2960-24TT",
+        "x": 180.0,
+        "y": 190.0,
+        "addresses": [],
+        "gateway": "",
+        "config": []
+      },
+      {
+        "id": "SW2",
+        "kind": "Switch",
+        "model": "2960-24TT",
+        "x": 311.0,
+        "y": 102.0,
+        "addresses": [],
+        "gateway": "",
+        "config": []
+      },
+      {
+        "id": "SW3",
+        "kind": "Switch",
+        "model": "2960-24TT",
+        "x": 586.0,
+        "y": 67.0,
+        "addresses": [],
+        "gateway": "",
+        "config": []
+      },
+      {
+        "id": "SW4",
+        "kind": "Switch",
+        "model": "2960-24TT",
+        "x": 704.0,
+        "y": 197.0,
+        "addresses": [],
+        "gateway": "",
+        "config": []
+      },
+      {
+        "id": "PC4",
+        "kind": "PC",
+        "model": "PC-PT",
+        "x": 411.5,
+        "y": 55.0,
+        "addresses": [
+          {
+            "ip": "172.16.2.2",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "172.16.2.254",
+        "config": []
+      },
+      {
+        "id": "PC1",
+        "kind": "PC",
+        "model": "PC-PT",
+        "x": 86.5,
+        "y": 187.0,
+        "addresses": [
+          {
+            "ip": "172.16.1.1",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "172.16.1.254",
+        "config": []
+      },
+      {
+        "id": "PC2",
+        "kind": "PC",
+        "model": "PC-PT",
+        "x": 119.5,
+        "y": 97.0,
+        "addresses": [
+          {
+            "ip": "172.16.1.2",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "172.16.1.254",
+        "config": []
+      },
+      {
+        "id": "PC3",
+        "kind": "PC",
+        "model": "PC-PT",
+        "x": 220.5,
+        "y": 59.0,
+        "addresses": [
+          {
+            "ip": "172.16.2.1",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "172.16.2.254",
+        "config": []
+      },
+      {
+        "id": "SRV1",
+        "kind": "Server",
+        "model": "Server-PT",
+        "x": 478.5,
+        "y": 61.0,
+        "addresses": [
+          {
+            "ip": "192.168.1.100",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "192.168.1.254",
+        "config": []
+      },
+      {
+        "id": "SRV2",
+        "kind": "Server",
+        "model": "Server-PT",
+        "x": 685.5,
+        "y": 61.0,
+        "addresses": [
+          {
+            "ip": "192.168.2.100",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "192.168.2.254",
+        "config": []
+      }
+    ],
+    "links": [
+      {
+        "id": "link-1",
+        "from": "R1",
+        "to": "R2",
+        "fromPort": "Serial0/0/0",
+        "toPort": "Serial0/0/0",
+        "media": "Serial"
+      },
+      {
+        "id": "link-2",
+        "from": "R1",
+        "to": "SW1",
+        "fromPort": "GigabitEthernet0/0",
+        "toPort": "GigabitEthernet0/1",
+        "media": "Copper"
+      },
+      {
+        "id": "link-3",
+        "from": "R1",
+        "to": "SW2",
+        "fromPort": "GigabitEthernet0/1",
+        "toPort": "GigabitEthernet0/1",
+        "media": "Copper"
+      },
+      {
+        "id": "link-4",
+        "from": "R2",
+        "to": "SW3",
+        "fromPort": "GigabitEthernet0/0",
+        "toPort": "GigabitEthernet0/1",
+        "media": "Copper"
+      },
+      {
+        "id": "link-5",
+        "from": "R2",
+        "to": "SW4",
+        "fromPort": "GigabitEthernet0/1",
+        "toPort": "GigabitEthernet0/1",
+        "media": "Copper"
+      },
+      {
+        "id": "link-6",
+        "from": "PC1",
+        "to": "SW1",
+        "fromPort": "FastEthernet0",
+        "toPort": "FastEthernet0/1",
+        "media": "Copper"
+      },
+      {
+        "id": "link-7",
+        "from": "PC2",
+        "to": "SW1",
+        "fromPort": "FastEthernet0",
+        "toPort": "FastEthernet0/2",
+        "media": "Copper"
+      },
+      {
+        "id": "link-8",
+        "from": "PC3",
+        "to": "SW2",
+        "fromPort": "FastEthernet0",
+        "toPort": "FastEthernet0/1",
+        "media": "Copper"
+      },
+      {
+        "id": "link-9",
+        "from": "PC4",
+        "to": "SW2",
+        "fromPort": "FastEthernet0",
+        "toPort": "FastEthernet0/2",
+        "media": "Copper"
+      },
+      {
+        "id": "link-10",
+        "from": "SRV1",
+        "to": "SW3",
+        "fromPort": "FastEthernet0",
+        "toPort": "FastEthernet0/1",
+        "media": "Copper"
+      },
+      {
+        "id": "link-11",
+        "from": "SRV2",
+        "to": "SW4",
+        "fromPort": "FastEthernet0",
+        "toPort": "FastEthernet0/1",
+        "media": "Copper"
+      }
+    ],
+    "steps": [
+      {
+        "title": "First client network",
+        "description": "PC1 and PC2 connect through SW1 to R1. The BLK-DNS access list is applied inbound on R1 GigabitEthernet0/0.",
+        "devices": [
+          "PC1",
+          "PC2",
+          "SW1",
+          "R1"
+        ],
+        "links": [
+          "link-6",
+          "link-7",
+          "link-2"
+        ]
+      },
+      {
+        "title": "DNS rules",
+        "description": "The saved BLK-DNS rules deny TCP and UDP DNS traffic from 172.16.1.0/24 to 192.168.1.100, then permit other IP traffic.",
+        "devices": [
+          "R1",
+          "R2",
+          "SW3",
+          "SRV1"
+        ],
+        "links": [
+          "link-1",
+          "link-4",
+          "link-10"
+        ]
+      },
+      {
+        "title": "Second client network",
+        "description": "A second inbound ACL on R1 GigabitEthernet0/1 applies to the PC3 and PC4 network.",
+        "devices": [
+          "PC3",
+          "PC4",
+          "SW2",
+          "R1"
+        ],
+        "links": [
+          "link-8",
+          "link-9",
+          "link-3"
+        ]
+      },
+      {
+        "title": "HTTP and HTTPS rules",
+        "description": "The saved rules deny TCP ports 80 and 443 from 172.16.2.0/24 to 192.168.2.100, the address shown on SRV2.",
+        "devices": [
+          "R1",
+          "R2",
+          "SW4",
+          "SRV2"
+        ],
+        "links": [
+          "link-1",
+          "link-5",
+          "link-11"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dynamic-nat-pat",
+    "title": "Internet access with NAT / PAT",
+    "category": "ADDRESS TRANSLATION",
+    "summary": "Explore the inside and outside interfaces and the PAT overload rule saved on R1.",
+    "goal": "Inspect how the lab configures address translation for a private LAN.",
+    "mission": {
+      "title": "Get a small office online",
+      "scenario": "Several office PCs need to reach an outside service through one address. Trace PC1 to the simulated server and spot the edge router.",
+      "learn": "See where PAT lets multiple private clients share an outside IP address.",
+      "source": "PC1",
+      "destination": "8.8.8.8",
+      "question": "Which device handles the address translation?",
+      "answer": "R1 marks the office side as NAT inside and the upstream side as NAT outside. Its saved overload rule lets private clients share the outside interface’s address."
+    },
+    "tags": [
+      "NAT / PAT",
+      "IPv4",
+      "Packet Tracer"
+    ],
+    "defaultDevice": "R1",
+    "day": 45,
+    "source": "Day 45 Lab - Dynamic NAT.pkt",
+    "sha256": "7c6129588139308d444eabb89a2784fa08a2b464f03f88c4a87f0411e4c62dd0",
+    "devices": [
+      {
+        "id": "SW1",
+        "kind": "Switch",
+        "model": "2960-24TT",
+        "x": 289.0,
+        "y": 122.0,
+        "addresses": [],
+        "gateway": "",
+        "config": []
+      },
+      {
+        "id": "PC3",
+        "kind": "PC",
+        "model": "PC-PT",
+        "x": 166.5,
+        "y": 174.0,
+        "addresses": [
+          {
+            "ip": "172.16.0.3",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "172.16.0.254",
+        "config": []
+      },
+      {
+        "id": "PC1",
+        "kind": "PC",
+        "model": "PC-PT",
+        "x": 161.5,
+        "y": 34.0,
+        "addresses": [
+          {
+            "ip": "172.16.0.1",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "172.16.0.254",
+        "config": []
+      },
+      {
+        "id": "PC2",
+        "kind": "PC",
+        "model": "PC-PT",
+        "x": 167.5,
+        "y": 109.0,
+        "addresses": [
+          {
+            "ip": "172.16.0.2",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "172.16.0.254",
+        "config": []
+      },
+      {
+        "id": "R1",
+        "kind": "Router",
+        "model": "2911",
+        "x": 416.5,
+        "y": 123.0,
+        "addresses": [
+          {
+            "ip": "203.0.113.1",
+            "mask": "255.255.255.252"
+          },
+          {
+            "ip": "172.16.0.254",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "",
+        "config": [
+          "interface GigabitEthernet0/0",
+          " ip address 203.0.113.1 255.255.255.252",
+          " ip nat outside",
+          "!",
+          "interface GigabitEthernet0/1",
+          " ip address 172.16.0.254 255.255.255.0",
+          " ip nat inside",
+          "!",
+          "ip nat inside source list 1 interface GigabitEthernet0/0 overload",
+          "!",
+          "ip route 0.0.0.0 0.0.0.0 203.0.113.2",
+          "!",
+          "access-list 1 permit 172.16.0.0 0.0.0.255"
+        ]
+      },
+      {
+        "id": "INTERNET",
+        "kind": "Router",
+        "model": "2911",
+        "x": 568.5,
+        "y": 121.0,
+        "addresses": [
+          {
+            "ip": "203.0.113.2",
+            "mask": "255.255.255.252"
+          },
+          {
+            "ip": "8.8.8.1",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "",
+        "config": [
+          "interface Loopback0",
+          " ip address 172.217.175.238 255.255.255.255",
+          "!",
+          "interface GigabitEthernet0/0",
+          " ip address 203.0.113.2 255.255.255.252",
+          "!",
+          "interface GigabitEthernet0/1",
+          " ip address 8.8.8.1 255.255.255.0",
+          "!",
+          "ip route 100.0.0.0 255.255.255.0 203.0.113.1"
+        ]
+      },
+      {
+        "id": "8.8.8.8",
+        "kind": "Server",
+        "model": "Server-PT",
+        "x": 680.5,
+        "y": 119.0,
+        "addresses": [
+          {
+            "ip": "8.8.8.8",
+            "mask": "255.255.255.0"
+          }
+        ],
+        "gateway": "8.8.8.1",
+        "config": []
+      }
+    ],
+    "links": [
+      {
+        "id": "link-1",
+        "from": "8.8.8.8",
+        "to": "INTERNET",
+        "fromPort": "FastEthernet0",
+        "toPort": "GigabitEthernet0/1",
+        "media": "Copper"
+      },
+      {
+        "id": "link-2",
+        "from": "INTERNET",
+        "to": "R1",
+        "fromPort": "GigabitEthernet0/0",
+        "toPort": "GigabitEthernet0/0",
+        "media": "Copper"
+      },
+      {
+        "id": "link-3",
+        "from": "R1",
+        "to": "SW1",
+        "fromPort": "GigabitEthernet0/1",
+        "toPort": "GigabitEthernet0/1",
+        "media": "Copper"
+      },
+      {
+        "id": "link-4",
+        "from": "SW1",
+        "to": "PC1",
+        "fromPort": "FastEthernet0/1",
+        "toPort": "FastEthernet0",
+        "media": "Copper"
+      },
+      {
+        "id": "link-5",
+        "from": "SW1",
+        "to": "PC2",
+        "fromPort": "FastEthernet0/2",
+        "toPort": "FastEthernet0",
+        "media": "Copper"
+      },
+      {
+        "id": "link-6",
+        "from": "SW1",
+        "to": "PC3",
+        "fromPort": "FastEthernet0/3",
+        "toPort": "FastEthernet0",
+        "media": "Copper"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Inside clients",
+        "description": "PC1, PC2, and PC3 use the 172.16.0.0/24 network and connect to R1 through SW1.",
+        "devices": [
+          "PC1",
+          "PC2",
+          "PC3",
+          "SW1",
+          "R1"
+        ],
+        "links": [
+          "link-4",
+          "link-5",
+          "link-6",
+          "link-3"
+        ]
+      },
+      {
+        "title": "Inside and outside",
+        "description": "R1 marks GigabitEthernet0/1 as NAT inside and GigabitEthernet0/0 as NAT outside.",
+        "devices": [
+          "SW1",
+          "R1",
+          "INTERNET"
+        ],
+        "links": [
+          "link-3",
+          "link-2"
+        ]
+      },
+      {
+        "title": "PAT overload",
+        "description": "R1’s saved rule translates addresses matching access list 1 using GigabitEthernet0/0 with overload.",
+        "devices": [
+          "R1"
+        ],
+        "links": []
+      },
+      {
+        "title": "Simulated destination",
+        "description": "The INTERNET router connects to the simulated server labeled 8.8.8.8. This diagram does not send live traffic.",
+        "devices": [
+          "R1",
+          "INTERNET",
+          "8.8.8.8"
+        ],
+        "links": [
+          "link-2",
+          "link-1"
+        ]
+      }
+    ]
+  }
+]

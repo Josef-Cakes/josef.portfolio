@@ -1,6 +1,6 @@
 # Networking portfolio prototype
 
-A frontend-only React and TypeScript portfolio. The personal background is based on Josef Cajes's OJT résumé set; the three lab walkthroughs are clearly labeled simulated examples, not records of specific completed labs.
+A frontend-only React and TypeScript portfolio. The personal background is based on Josef Cajes's OJT résumé set. Five interactive labs use topology and selected saved configuration data extracted from Packet Tracer files. An earlier OSPF diagram and three illustrative examples remain in the additional examples section.
 
 ## Run locally
 
@@ -13,11 +13,23 @@ npm run dev
 
 Open the local URL printed by Vite. For a production build, run `npm run build`; `npm run preview` serves that build locally.
 
+The repository currently includes tracked `node_modules` files from Windows. On another operating system, reinstall the dependencies for that platform before running Vite; `npm ci` replaces the existing `node_modules` directory, including those tracked files. Run `npm test` to check the topology data, configuration excerpts, and walkthrough references.
+
+The layout adapts to phone, tablet, and desktop widths. The page includes social-sharing title and description tags; after publishing, add an absolute `og:image` URL if you want a custom image in link previews. Check the published site in iPhone Safari and Android Chrome as well as in social apps' in-app browsers.
+
+The Projects page is available at `#projects`; each interactive lab also has its own shareable link. These hash-based routes work with browser back, forward, and refresh on static hosting without server-side rewrite rules.
+
+Choose two devices in a featured lab to play an illustrated ping, including two PCs. The envelope crosses each link in 0.5 seconds. Visitors can pause or replay the animation, and their selections stay in memory for the current lab view. The example reply retraces the physical path. Reduced-motion settings remove the envelope movement.
+
 ## Personalize
 
-- Edit `src/data/labs.json` to add or replace projects. Each entry feeds the gallery and shared detail template.
-- Replace the illustrative `Diagram` component in `src/main.tsx` with a local screenshot or topology image. A future data field such as `image` can hold a path under `public/`.
+- The five featured labs live in `src/data/packet-labs.json`. Each entry includes its source filename and a SHA-256 fingerprint, the logical network devices and cable endpoints, selected configuration excerpts, and guided steps. The original `.pkt` files are not bundled into the website.
+- The featured lab data is a **saved snapshot**, not a live connection to Packet Tracer. Changes to a `.pkt` file do not automatically update the website. The map omits power-distribution objects, and configuration excerpts omit credentials and unrelated defaults.
+- Edit `src/data/labs.json` to change the earlier diagram-based and illustrative examples.
+- Update `src/data/ospf-topology.json` to change the OSPF map's devices, addresses, links, or example paths, and `src/data/ospf-mobile-layout.json` to adjust their positions on phones. The original supplied screenshot is in `src/assets/ospf-packet-tracer-reference.png`.
+- The walkthroughs illustrate saved configurations and possible paths, not live packet delivery or verified routing decisions. Add routing-table output and test evidence before making claims about actual route selection or connectivity.
+- Replace the other illustrative `Diagram` placeholders in `src/main.tsx` with your own lab topologies or screenshots when ready.
 - Review the personal information in `src/main.tsx` before sharing, and add project screenshots and links when ready. The contact email comes from the current OJT résumé set; no phone number or street address is included.
-- The diagram is illustrative, not a record of a completed lab. Replace the example goal, problem, solution, test result, takeaway, and technical details with verified work.
+- The other examples are illustrative, not records of completed labs. Replace their goals, problem, solution, test result, takeaway, and technical details with verified work.
 
-No backend, screenshot capture, publishing integration, or contact submission is included. Data is bundled at build time; a future companion can generate the JSON and copy assets before a build. The optional Google Fonts require internet access; system fallbacks are provided.
+No backend, live Packet Tracer connection, publishing integration, or contact submission is included. Data is bundled at build time. The optional Google Fonts require internet access; system fallbacks are provided.

@@ -1,0 +1,32 @@
+{
+  "multilayer-vlans": {
+    "device": "SW2",
+    "finding": "SW2 has a gateway address for VLAN 10.",
+    "excerpt": "interface Vlan10\n ip address 10.0.0.62 255.255.255.192",
+    "starterSha256": "06203c5e019b086199b119063b880ad096815af1df3c6abad4ffe902112e035b"
+  },
+  "ospf-part-three": {
+    "device": "R1",
+    "finding": "R1’s serial link is configured for OSPF area 0.",
+    "excerpt": "interface Serial0/0/0\n ip address 192.168.12.1 255.255.255.252\n ip ospf 1 area 0",
+    "starterSha256": "87f948b5abc68545f889d0af2c85b7bc2f145703d6ced8a5c89739da45371066"
+  },
+  "hsrp-redundancy": {
+    "device": "R1",
+    "finding": "R1 has an HSRP virtual gateway, priority 105, and preemption enabled.",
+    "excerpt": "interface GigabitEthernet0/0\n standby 1 ip 10.0.1.254\n standby 1 priority 105\n standby 1 preempt",
+    "starterSha256": "4c5b6c37762a788750b65a494f9b5ae27891fd4bcbdac1fe5282a4a8392c5569"
+  },
+  "extended-acls": {
+    "device": "R1",
+    "finding": "R1 applies an inbound ACL with a rule denying UDP DNS traffic from the client subnet to the specified host.",
+    "excerpt": "interface GigabitEthernet0/0\n ip access-group BLK-DNS in\n!\nip access-list extended BLK-DNS\n deny udp 172.16.1.0 0.0.0.255 host 192.168.1.100 eq domain",
+    "starterSha256": "ea9d9fef007439d809c7959def387a59c3956d95adf7e0027e4aee2088b3cba9"
+  },
+  "dynamic-nat-pat": {
+    "device": "R1",
+    "finding": "R1 is configured to translate the 172.16.0.0/24 subnet using its outside interface address and port overload.",
+    "excerpt": "ip nat inside source list 1 interface GigabitEthernet0/0 overload\naccess-list 1 permit 172.16.0.0 0.0.0.255",
+    "starterSha256": "35f6acc487850ca49bfa9dcfaf7c9038aaaf5c4371faeda421a9115d920db637"
+  }
+}

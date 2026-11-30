@@ -1,0 +1,31 @@
+#root{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
+#root>main{flex:1 0 auto}
+.header nav a[aria-current]{box-shadow:inset 0 -2px #497255;color:#214d39}
+main[tabindex="-1"],section[tabindex="-1"]{outline:none}
+.home-work-heading p{margin:12px 0 0;color:#526a5a;font-size:15px;line-height:1.65}
+.collection-link{display:inline-flex;align-items:center;justify-content:space-between;gap:20px;min-height:44px;border-bottom:1px solid #9bb39e;color:#285b40;font-size:14px;font-weight:700}
+.collection-link svg{flex:none}
+.projects-page{min-height:60vh;padding-bottom:90px;background:#fff}
+.projects-intro{padding:24px 0 54px;border-bottom:1px solid #dce7dc}
+.projects-intro .back,.detail-page .back{display:inline-flex;align-items:center;min-height:44px}
+.projects-intro .back{margin:4px 0 36px}
+.projects-intro h1,.missing-project h1{margin:0;color:#1d3128;font:600 clamp(2.8rem,5vw,4.5rem)/1.1 Manrope,Arial,sans-serif;letter-spacing:-.04em}
+.projects-intro p,.missing-project p{max-width:40rem;margin:16px 0 0;color:#526a5a;font-size:16px;line-height:1.65}
+.project-collection{padding-top:65px}
+.projects-page .other-work-heading h2{margin:0;font:700 clamp(25px,2.5vw,32px)/1.2 Manrope,Arial,sans-serif;letter-spacing:-.03em}
+.missing-project{padding-top:90px}
+.missing-project .collection-link{margin-top:22px}
+.next-project a{display:inline-flex;align-items:center;justify-content:space-between;gap:30px;min-height:48px;padding:16px 20px;border:0;background:#214d39;color:#fff;font-size:13px;font-weight:700}
+.footer-top{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0;border:0;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer}
+.footer-top svg{transform:rotate(-90deg)}
+@media (hover:hover) and (pointer:fine){.collection-link:hover{color:#173d29;border-color:#285b40}.next-project a:hover{background:#32694e}}
+@media(max-width:700px){
+  .home-work-heading .collection-link{margin-top:14px}
+  .projects-page{padding-bottom:64px}
+  .projects-intro{padding:8px 0 38px}
+  .projects-intro .back{margin:4px 0 22px}
+  .projects-intro h1,.missing-project h1{font-size:clamp(2.45rem,9vw,3.2rem)}
+  .projects-intro p{font-size:15px}
+  .project-collection{padding-top:42px}
+  .projects-page .other-work-heading p{margin-top:8px}
+}

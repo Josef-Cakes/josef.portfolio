@@ -1,8 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { createRoot } from 'react-dom/client';
 import labs from './data/labs.json';
+import packetLabs from './data/packet-labs.json';
+import { OspfPreview, OspfTopology } from './OspfTopology';
+import { NetworkDeviceIcon } from './NetworkSymbols';
+import { PacketLabCard, PacketLabDetail, type PacketLab } from './PacketLab';
+import { revealPacketJourney } from './PacketJourney';
+import { PACKET_TRANSITION_MS } from './packetJourney';
+import { exampleHref, resolvePortfolioRoute, type PortfolioRoute } from './portfolioRoutes';
 import './style.css';
 import './interactions.css';
+import './presentation.css';
+import './projects-page.css';
 
 type Lab = typeof labs[number];
 
@@ -24,7 +33,7 @@ function Diagram({variant='campus', large=false}: {variant?: string; large?: boo
       <rect width="640" height="300" fill={'url(#grid-'+variant+')'}/>
       <path d="M320 91v55M130 146h380M130 146v53M320 146v53M510 146v53" stroke="#6d9482" strokeWidth="1.5" fill="none"/>
       <circle cx="320" cy="146" r="3" fill="#4e816a"/>
-      <g transform="translate(288 37)"><rect width="64" height="54" rx="8" fill="#f8faf6" stroke="#769888"/><path d="M15 23h34M15 31h34M20 18v18M44 18v18" stroke="#436e5a" strokeWidth="1.5"/><circle cx="32" cy="27" r="5" fill="#d8e8dc" stroke="#436e5a"/></g>
+      <g transform="translate(320 64)"><rect x="-32" y="-27" width="64" height="54" rx="8" fill="#f8faf6" stroke="#769888"/><g transform="scale(1.5)"><NetworkDeviceIcon kind="Switch" className="diagram-device-icon"/></g></g>
       {[130,320,510].map((x,i)=><g key={x} transform={`translate(${x-28} 199)`}><rect width="56" height="42" rx="6" fill="#f8faf6" stroke="#769888"/><rect x="10" y="9" width="36" height="22" rx="2" fill="#e4eee5" stroke="#6d9482"/><path d="M21 36h14M28 31v5" stroke="#6d9482"/><text x="28" y="62" textAnchor="middle" fill="#516f60" fontSize="9" letterSpacing="1.4">{labels[i]}</text></g>)}
       <text x="320" y="20" textAnchor="middle" fill="#516f60" fontSize="9" letterSpacing="1.4">{variant==='monitor'?'CORE SERVICES':'CORE NETWORK'}</text>
     </svg>
@@ -39,12 +48,14 @@ function InteractiveRoute({lab}: {lab: Lab}) {
   const [running,setRunning]=useState(false);
   const [status,setStatus]=useState('Click a PC to choose the source, then click another PC to ping it.');
   const labels=lab.diagram==='campus'?['ADMIN','STUDENTS','FACULTY']:lab.diagram==='branch'?['PC 1','PC 2','PC 3']:['CLIENT','MONITOR','SERVER'];
-  const steps=['Source checks its ARP cache for the destination MAC address.','An ARP request is broadcast in an Ethernet frame; the switch floods it to the other ports.','The destination replies with its MAC address; the switch forwards the reply to the source.','The source sends an ICMP Echo Request inside an Ethernet frame; the switch forwards it to the destination.','Destination receives the Echo Request and prepares an ICMP Echo Reply.','The Echo Reply travels back through the switch to the source.','Ping succeeds: the source receives the ICMP Echo Reply.'];
+  const steps=['The source checks its ARP cache.','It broadcasts an ARP request.','The destination replies with its MAC address.','The source sends an ICMP echo request.','The destination prepares an echo reply.','The echo reply travels back.','The example exchange is complete.'];
   const timers=useRef<number[]>([]);
+  const visualRef=useRef<HTMLDivElement>(null);
   useEffect(()=>()=>timers.current.forEach(window.clearTimeout),[]);
   const runPing=(from:number,to:number)=>{
     timers.current.forEach(window.clearTimeout);timers.current=[];setDestination(to);setActive(-1);setRunning(true);setStatus(`Simulating ping: ${labels[from]} → ${labels[to]}`);
-    steps.forEach((step,index)=>{const id=window.setTimeout(()=>{setActive(index);setStatus(step);if(index===steps.length-1)setRunning(false);},index*2400);timers.current.push(id);});
+    steps.forEach((step,index)=>{const id=window.setTimeout(()=>{setActive(index);setStatus(step);if(index===steps.length-1)setRunning(false);},index*PACKET_TRANSITION_MS);timers.current.push(id);});
+    revealPacketJourney(visualRef.current);
   };
   const choose=(host:number)=>{
     if(running)return;
@@ -57,7 +68,8 @@ function InteractiveRoute({lab}: {lab: Lab}) {
   const packetPath=active===1?`M ${sourceX} 202 L ${sourceX} 146 L 320 146 L 320 91`:active===2||active===5?`M ${destinationX} 202 L ${destinationX} 146 L 320 146 L ${sourceX} 146 L ${sourceX} 202`:`M ${sourceX} 202 L ${sourceX} 146 L 320 146 L ${destinationX} 146 L ${destinationX} 202`;
   return <section className="packet-demo" aria-label="Interactive packet walkthrough">
     <div className="packet-demo-head"><div><span className="eyebrow">TRY THE TOPOLOGY</span><h2>Follow a packet<span className="period">.</span></h2></div><span className="local-badge">RUNS IN YOUR BROWSER · NOT SAVED</span></div>
-    <p className="packet-instructions" aria-live="polite">{status}</p>
+    <p className="packet-instructions">Select two PCs to watch an example exchange.</p>
+    <div className="packet-visual" ref={visualRef}>
     <div className="interactive-topology">
       <div className="diagram-top"><span>TOPOLOGY / {lab.diagram.toUpperCase()}</span><span>CLICK ANY TWO PCS</span></div>
       <svg viewBox="0 0 640 300" className="interactive-network-svg" role="group" aria-label="Interactive three-PC topology connected to a central switch">
@@ -65,42 +77,291 @@ function InteractiveRoute({lab}: {lab: Lab}) {
         <rect width="640" height="300" fill="url(#interactive-grid)"/>
         <path d="M320 91v55M130 146h380M130 146v53M320 146v53M510 146v53" stroke="#6d9482" strokeWidth="1.5" fill="none"/>
         <circle cx="320" cy="146" r="3" fill="#4e816a"/>
-        <g transform="translate(288 37)"><rect width="64" height="54" rx="8" fill="#f8faf6" stroke="#769888"/><path d="M15 23h34M15 31h34M20 18v18M44 18v18" stroke="#436e5a" strokeWidth="1.5"/><circle cx="32" cy="27" r="5" fill="#d8e8dc" stroke="#436e5a"/></g>
+        <g transform="translate(320 64)"><rect x="-32" y="-27" width="64" height="54" rx="8" fill="#f8faf6" stroke="#769888"/><g transform="scale(1.5)"><NetworkDeviceIcon kind="Switch" className="diagram-device-icon"/></g></g>
         {[130,320,510].map((x,index)=><g key={x} transform={`translate(${x-28} 199)`} className={`interactive-pc ${source===index?'source-pc':''} ${destination===index?'destination-pc':''}`} role="button" tabIndex={running?-1:0} aria-label={`Select ${labels[index]} ${source===null?'as ping source':'as ping destination'}`} onClick={()=>choose(index)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();choose(index)}}}>
           <rect className="pc-hitarea" x="-8" y="-8" width="72" height="87" rx="10" fill="transparent"/><rect className="pc-frame" width="56" height="42" rx="6" fill="#f8faf6" stroke="#769888"/><rect x="10" y="9" width="36" height="22" rx="2" fill="#e4eee5" stroke="#6d9482"/><path d="M21 36h14M28 31v5" stroke="#6d9482"/><text x="28" y="62" textAnchor="middle" fill="#516f60" fontSize="9" letterSpacing="1.4">{labels[index]}</text>
         </g>)}
-        {[1,2,3,5].includes(active)&&<g className="moving-envelope"><rect x="-9" y="-6" width="18" height="12" rx="1.5"/><path d="m-8-5 8 6 8-6"/><animateMotion key={active} dur="2.05s" fill="freeze" path={packetPath}/></g>}
+        {[1,2,3,5].includes(active)&&<g className="moving-envelope"><rect x="-9" y="-6" width="18" height="12" rx="1.5"/><path d="m-8-5 8 6 8-6"/><animateMotion key={active} dur="0.5s" fill="freeze" path={packetPath}/></g>}
         <text x="320" y="20" textAnchor="middle" fill="#516f60" fontSize="9" letterSpacing="1.4">CORE NETWORK / SWITCH</text>
       </svg>
       <div className="diagram-bottom"><span>SIMPLIFIED SAME-LAN PING</span><span>↗</span></div>
     </div>
-    <div className="ping-state"><span className={running?'ping-led active':active===steps.length-1?'ping-led success':'ping-led'}/>{active===steps.length-1?'PING SUCCESSFUL':running?'PING IN PROGRESS':'READY'}</div>
-    {source!==null&&destination!==null&&<div className="workflow-controls"><span>WORKFLOW / STEP {String(Math.max(0,active+1)).padStart(2,'0')} OF 07</span><button onClick={()=>{timers.current.forEach(window.clearTimeout);timers.current=[];setSource(null);setDestination(null);setActive(-1);setRunning(false);setStatus('Click a PC to choose the source, then click another PC to ping it.')}}>Reset</button>{!running&&active===steps.length-1&&<button onClick={()=>runPing(source,destination)}>Replay ping</button>}</div>}
-    <ol className="packet-steps workflow-list">{steps.map((step,index)=><li key={step} className={active===index?'is-current':active>index?'is-done':''}><span>{String(index+1).padStart(2,'0')}</span><div><strong>{['Check ARP cache','Resolve destination MAC','Return ARP reply','Send ICMP Echo Request','Build Echo Reply','Return ICMP Echo Reply','Ping complete'][index]}</strong><p>{step}</p></div></li>)}</ol>
-    <p className="packet-footnote">This is an educational animation, not a live network simulation. It models ARP resolution followed by an ICMP echo request and reply on one switched LAN. The interaction runs locally and is never saved.</p>
+    <section className="packet-playback" aria-label="Ping process">
+      <div className="packet-playback-top"><span className="packet-journey-kicker">PING PROCESS</span><span className="packet-playback-state">{running?'PLAYING':active===steps.length-1?'ILLUSTRATION COMPLETE':'READY'}</span></div>
+      <ol className="packet-process">{['Select','ARP','Ping','Finish'].map((stage,index)=>{const current=active<0?0:active<3?1:active<6?2:3;return <li key={stage} aria-current={index===current?'step':undefined} className={index<current?'is-done':undefined}><span>{stage}</span></li>})}</ol>
+      <div className="packet-playback-detail"><p aria-live={running?'off':'polite'}>{status}</p>{source!==null&&destination!==null&&!running&&<button type="button" onClick={()=>runPing(source,destination)}>Replay</button>}</div>
+      <p className="packet-playback-note">Illustrative same-LAN exchange; no packets are sent.</p>
+    </section>
+    </div>
+    <div className="packet-host-controls" aria-label="Select a device">
+      {labels.map((label,index)=><button key={label} type="button" disabled={running} aria-pressed={source===index || destination===index} onClick={()=>choose(index)}>{label}</button>)}
+    </div>
+    {source!==null&&<div className="workflow-controls"><button disabled={running} onClick={()=>{timers.current.forEach(window.clearTimeout);timers.current=[];setSource(null);setDestination(null);setActive(-1);setRunning(false);setStatus('Click a PC to choose the source, then click another PC to ping it.')}}>Clear selection</button></div>}
   </section>;
 }
 
-function Header({onHome}: {onHome:()=>void}) { return <header className="header"><div className="header-inner"><a className="brand" href="#top" onClick={onHome}><span className="brand-mark"><span></span><span></span><span></span><span></span></span><span>JOSEF CAJES<span className="brand-light"> / PORTFOLIO</span></span></a><nav aria-label="Main navigation"><a href="#projects" onClick={onHome}>Projects</a><a href="#about" onClick={onHome}>About</a><a href="#background" onClick={onHome}>Background</a><a className="nav-availability" href="#contact" onClick={onHome}><span></span> Internship focused</a></nav></div></header> }
+function LabCard({lab}: {lab: Lab}) {
+  const featured = lab.diagram === 'ospf';
+  return <a className={'project-card '+(featured?'project-card-featured':'')} href={exampleHref(lab.id)}>
+    {featured ? <OspfPreview/> : <Diagram variant={lab.diagram}/>}
+    <div className="card-info">
+      <div className="card-kicker"><span>{featured ? 'PACKET TRACER LAB' : lab.category}</span><span>SIMULATED LAB</span></div>
+      <div className="card-title"><h3>{lab.shortTitle}</h3><span className="card-arrow"><Icon name="up" size={18}/></span></div>
+      <p>{lab.summary}</p>
+      <div className="tags">{lab.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
+      {featured && <span className="feature-action">Explore the topology <Icon name="arrow" size={16}/></span>}
+    </div>
+  </a>;
+}
+
+function ProjectsPage({mainRef, examplesOpen, onExamplesChange}: {mainRef: RefObject<HTMLElement|null>; examplesOpen: boolean; onExamplesChange: (open: boolean) => void}) {
+  return <main id="projects" className="projects-page" ref={mainRef} tabIndex={-1}>
+    <div className="container">
+      <div className="projects-intro">
+        <a className="back" href="#top"><Icon name="back" size={17}/> Home</a>
+        <h1>Projects &amp; labs<span className="period">.</span></h1>
+        <p>Explore interactive networking labs and selected software projects.</p>
+      </div>
+      <section className="project-collection" aria-labelledby="networking-labs-title">
+        <div className="section-top"><div><h2 id="networking-labs-title">Networking labs<span className="period">.</span></h2></div><p>Five interactive walkthroughs based on saved Packet Tracer labs.</p></div>
+        <div className="packet-lab-grid">{packetLabs.map((lab,index) => <PacketLabCard key={lab.id} lab={lab} featured={index===0}/>)}</div>
+      </section>
+      <section className="other-work" aria-labelledby="other-projects-title"><div className="other-work-heading"><h2 id="other-projects-title">More projects<span className="period">.</span></h2><p>A few things I’ve built and worked on.</p></div>
+        <div className="real-grid">
+          <article><span>PERSONAL PROJECT / PYTHON</span><h3>Noteworking</h3><p>A desktop prototype for recording lab objectives, commands, verification results, and troubleshooting notes.</p><small>Python · CustomTkinter · JSON</small></article>
+          <article><span>INDIVIDUAL ACADEMIC PROJECT</span><h3>Systems Integration and Architecture</h3><p>Connected a web frontend, REST API, and PostgreSQL database, with Docker, access controls, audit logging, and a health check.</p><small>Web · REST API · PostgreSQL · Docker</small></article>
+          <article><span>ACADEMIC TEAM CAPSTONE</span><h3>Smart Game Farm Batch Monitoring</h3><p>Led a five-member team developing a web system for gamefowl batch monitoring and reporting.</p><small>Team leadership · Monitoring · Reports</small></article>
+        </div>
+      </section>
+      <details className="example-labs" open={examplesOpen} onToggle={event => onExamplesChange(event.currentTarget.open)}>
+        <summary><span><strong>Explore more examples</strong><small>The earlier OSPF reference and three illustrative walkthroughs</small></span><span className="example-toggle" aria-hidden="true">+</span></summary>
+        <p>The OSPF reference follows the supplied diagram; the other three are illustrative examples for learning.</p>
+        <div className="project-grid example-grid">{labs.map(lab => <LabCard key={lab.id} lab={lab}/>)}</div>
+      </details>
+    </div>
+  </main>;
+}
+
+function Landing({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
+  return <main id="top" ref={mainRef} tabIndex={-1}>
+    <section className="hero container">
+      <div className="hero-copy">
+        <h1>Hi, I’m Josef.<span className="hero-break"><em>Let’s connect.</em></span></h1>
+        <p>I’m a BSIT student in Cebu City exploring networking, infrastructure, and practical IT support.</p>
+        <div className="hero-actions"><a className="button dark" href="#projects">Explore my work <Icon name="arrow" size={18}/></a><a className="text-link" href="#contact">Get in touch</a></div>
+      </div>
+      <div className="hero-art" aria-hidden="true">
+        <div className="art-header"><span>PORTFOLIO / 2026</span><span>NETWORKS &amp; SYSTEMS</span></div>
+        <div className="art-center"><div className="orbit orbit-one"></div><div className="orbit orbit-two"></div><div className="orbit orbit-three"></div><div className="art-node central"><span>✳</span></div><div className="art-node node-a"><span>↗</span></div><div className="art-node node-b"><span>⌘</span></div><div className="art-node node-c"><span>◈</span></div><div className="art-label label-a">NETWORKS</div><div className="art-label label-b">SYSTEMS</div><div className="art-label label-c">LEARNING</div></div>
+        <div className="art-footer"><span>THOUGHTFUL SYSTEMS<br/>START WITH CURIOSITY.</span></div>
+      </div>
+    </section>
+    <section className="projects-section home-work" aria-labelledby="selected-work-title">
+      <div className="container">
+        <div className="section-top home-work-heading"><div><h2 id="selected-work-title">Selected work<span className="period">.</span></h2><p>Interactive labs from my networking studies.</p></div><a className="collection-link" href="#projects">View all projects <Icon name="arrow" size={18}/></a></div>
+        <div className="packet-lab-grid home-labs">{packetLabs.slice(0,2).map(lab => <PacketLabCard key={lab.id} lab={lab}/>)}</div>
+      </div>
+    </section>
+    <section className="about container" id="about" tabIndex={-1}><div className="about-left"><h2>Always learning.<br/><em>Always connecting.</em></h2></div><div className="about-right"><p>I'm Josef, a BS Information Technology student interested in enterprise connectivity, infrastructure, and helping people solve everyday technical problems.</p><div className="about-line"><span>AREAS OF INTEREST</span><div><span>Networking</span><span>Infrastructure</span><span>IT support</span></div></div></div></section>
+    <section className="background-section" id="background" tabIndex={-1}><div className="container"><div className="section-top"><div><h2>Background &amp; learning<span className="period">.</span></h2></div><p>Education, experience, and ongoing learning.</p></div><div className="background-grid"><article><span>EDUCATION</span><h3>BS Information Technology</h3><p>Cebu Institute of Technology–University<br/>Expected June 2027</p></article><article><span>SKILLS</span><h3>Networking &amp; support</h3><p>IPv4, subnetting, VLANs, routing and switching; Cisco IOS, Packet Tracer, Wireshark, Windows and Ubuntu.</p></article><article><span>EXPERIENCE</span><h3>Computer &amp; network support</h3><p>Trinidad Municipal College · 2020<br/>300-hour senior high school OJT supporting lab upkeep and basic troubleshooting.</p></article><article><span>LEARNING</span><h3>Certifications &amp; learning</h3><p>TESDA Computer Systems Servicing NC II · Cisco Networking Basics badge · AWS Generative AI Foundations training badge.</p><p>AWS Cloud Foundations coursework completed; badge not issued. CCNA study in progress; not certified.</p></article></div></div></section>
+    <section className="contact" id="contact" tabIndex={-1}><div className="container contact-inner"><div><h2>Let’s build something<br/><em>connected.</em></h2></div><div className="contact-side"><p>Seeking an IT internship in networking, infrastructure, or support.</p><a className="contact-placeholder" href="mailto:josefcajes777@gmail.com">josefcajes777@gmail.com <Icon name="up" size={18}/></a><a className="contact-placeholder linkedin-link" href="https://www.linkedin.com/in/cajes-josef" target="_blank" rel="noreferrer">LinkedIn profile <Icon name="up" size={18}/></a></div></div></section>
+  </main>;
+}
+
+function Header({route}: {route: PortfolioRoute}) {
+  const projectState = route.page === 'projects' ? 'page' : route.page === 'home' ? undefined : 'location';
+  return <header className="header"><div className="header-inner"><a className="brand" href="#top"><span className="brand-mark"><span></span><span></span><span></span><span></span></span><span>JOSEF CAJES<span className="brand-light"> / PORTFOLIO</span></span></a><nav aria-label="Main navigation"><a href="#projects" aria-current={projectState}>Projects</a><a href="#about" aria-current={route.page === 'home' && route.section === 'about' ? 'location' : undefined}>About</a><a href="#contact" aria-current={route.page === 'home' && route.section === 'contact' ? 'location' : undefined}>Contact</a></nav></div></header>;
+}
+
+function ExampleDetail({lab, nextLab, mainRef}: {lab: Lab; nextLab: Lab; mainRef: RefObject<HTMLElement|null>}) {
+  return <main className="detail-page" ref={mainRef} tabIndex={-1}>
+    <div className="container"><a className="back" href="#projects"><Icon name="back" size={17}/> All projects</a>
+      <div className="detail-heading"><div><div className="eyebrow"><span className="dot"/> SIMULATED LAB / {lab.number}</div><h1>{lab.shortTitle}<span className="period">.</span></h1><p>{lab.summary}</p></div><div className="detail-meta"><span>FOCUS AREA</span><strong>{lab.category}</strong><span>PROJECT TYPE</span><strong>{lab.diagram==='ospf'?'Diagram-based simulation':'Illustrative example'}</strong></div></div>
+      {lab.diagram !== 'ospf' && <div className="detail-goal"><span>THE GOAL</span><p>{lab.goal}</p></div>}
+      {lab.diagram==='ospf'?<OspfTopology key={lab.id}/>:<InteractiveRoute key={lab.id} lab={lab}/>}
+      <div className="story-grid"><div className="story-intro"><span className="eyebrow">THE WALKTHROUGH</span><h2>{lab.diagram==='ospf'?<>From diagram<br/>to understanding</>:<>From problem<br/>to approach</>}<span className="period">.</span></h2><p>A concise look at the thinking behind the example.</p></div><div className="story-content"><article><span>01 / PROBLEM</span><h3>What needed attention</h3><p>{lab.problem}</p></article><article><span>02 / SOLUTION</span><h3>The approach</h3><p>{lab.solution}</p></article><article><span>{lab.diagram==='ospf'?'03 / REFERENCE':'03 / EXAMPLE'}</span><h3>{lab.diagram==='ospf'?'What the diagram shows':'Example outcome'}</h3><p>{lab.result}</p></article><div className="takeaway"><span><Icon name="check" size={17}/> KEY TAKEAWAY</span><p>{lab.takeaway}</p></div><details><summary>Technical details <span>+</span></summary><p>{lab.details}</p></details></div></div>
+      <div className="next-project"><div><span>KEEP EXPLORING</span><h2>Another lab, another idea.</h2></div><a href={exampleHref(nextLab.id)} aria-label={`Next project: ${nextLab.shortTitle}`}>Next project <Icon name="arrow"/></a></div>
+    </div>
+  </main>;
+}
+
+function MissingProject({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
+  return <main className="projects-page missing-project" ref={mainRef} tabIndex={-1}><div className="container"><h1>Project not found<span className="period">.</span></h1><p>That project link may have changed.</p><a className="collection-link" href="#projects">View all projects <Icon name="arrow" size={18}/></a></div></main>;
+}
 
 function App(){
-  const [selected,setSelected]=useState<Lab|null>(null); const detailRef=useRef<HTMLElement>(null);
-  useEffect(()=>{ if(selected){detailRef.current?.focus(); window.scrollTo({top:0,behavior:'smooth'});} },[selected]);
-  const home=()=>setSelected(null);
-  return <><Header onHome={home}/>{selected ? <main className="detail-page" ref={detailRef} tabIndex={-1}>
-    <div className="container"><button className="back" onClick={()=>{setSelected(null); setTimeout(()=>document.getElementById('projects')?.scrollIntoView(),0)}}><Icon name="back" size={17}/> All projects</button>
-      <div className="detail-heading"><div><div className="eyebrow"><span className="dot"/> SIMULATED LAB / {selected.number}</div><h1>{selected.shortTitle}<span className="period">.</span></h1><p>{selected.summary}</p></div><div className="detail-meta"><span>FOCUS AREA</span><strong>{selected.category}</strong><span>PROJECT TYPE</span><strong>Illustrative example</strong></div></div>
-      <div className="detail-goal"><span>THE GOAL</span><p>{selected.goal}</p></div>
-      <InteractiveRoute key={selected.id} lab={selected}/>
-      <div className="story-grid"><div className="story-intro"><span className="eyebrow">THE WALKTHROUGH</span><h2>From problem<br/>to proof<span className="period">.</span></h2><p>A concise look at the thinking behind the example.</p></div><div className="story-content"><article><span>01 / PROBLEM</span><h3>What needed attention</h3><p>{selected.problem}</p></article><article><span>02 / SOLUTION</span><h3>The approach</h3><p>{selected.solution}</p></article><article><span>03 / TEST RESULT</span><h3>Checking the outcome</h3><p>{selected.result}</p></article><div className="takeaway"><span><Icon name="check" size={17}/> KEY TAKEAWAY</span><p>{selected.takeaway}</p></div><details><summary>Technical details <span>+</span></summary><p>{selected.details}</p></details></div></div>
-      <div className="next-project"><div><span>KEEP EXPLORING</span><h2>Another lab, another idea.</h2></div><button onClick={()=>setSelected(labs[(labs.findIndex(l=>l.id===selected.id)+1)%labs.length])}>Next project <Icon name="arrow"/></button></div>
-    </div></main> : <main id="top"><section className="hero container"><div className="hero-copy"><div className="eyebrow"><span className="dot"/> JOSEF VILLANUEVA CAJES / IT STUDENT</div><h1>Building connections<span className="hero-break"> that <em>work.</em></span></h1><p>Fourth-year BSIT student exploring networking, infrastructure, and practical IT support in Cebu City.</p><div className="hero-actions"><a className="button dark" href="#projects">Explore the work <Icon name="arrow" size={18}/></a><a className="text-link" href="#about">A little about me <span>↘</span></a></div><div className="hero-note"><span className="note-icon">✳</span><span><strong>A NOTE ON THE LAB GALLERY</strong><br/>The three lab walkthroughs below are simulated examples.</span></div></div><div className="hero-art"><div className="art-header"><span>PORTFOLIO / 2026</span><span>FIG. 01</span></div><div className="art-center"><div className="orbit orbit-one"></div><div className="orbit orbit-two"></div><div className="orbit orbit-three"></div><div className="art-node central"><span>✳</span></div><div className="art-node node-a"><span>↗</span></div><div className="art-node node-b"><span>⌘</span></div><div className="art-node node-c"><span>◈</span></div><div className="art-label label-a">NETWORKS</div><div className="art-label label-b">SYSTEMS</div><div className="art-label label-c">LEARNING</div></div><div className="art-footer"><span>THOUGHTFUL SYSTEMS<br/>START WITH CURIOSITY.</span><span>01 — 03</span></div></div></section>
-    <section className="projects-section" id="projects"><div className="container"><div className="section-top"><div><div className="eyebrow"><span className="dot"/> NETWORKING &amp; PACKET TRACER / EXAMPLES</div><h2>Learning, put into practice<span className="period">.</span></h2></div><p>Explore simulated example labs through the problem, approach, and outcome. Replace these with real work when ready.</p></div><div className="project-grid">{labs.map(lab=><button className="project-card" key={lab.id} onClick={()=>setSelected(lab)}><Diagram variant={lab.diagram}/><div className="card-info"><div className="card-kicker"><span>{lab.number} / {lab.category}</span><span>SIMULATED LAB</span></div><div className="card-title"><h3>{lab.shortTitle}</h3><span className="card-arrow"><Icon name="up" size={18}/></span></div><p>{lab.summary}</p><div className="tags">{lab.tags.map(tag=><span key={tag}>{tag}</span>)}</div></div></button>)}</div><div className="section-foot"><span>CURIOUS BY DESIGN. BUILT TO LEARN.</span><span>SCROLL TO DISCOVER ↓</span></div></div></section>
-    <section className="about container" id="about"><div className="about-left"><div className="eyebrow"><span className="dot"/> A LITTLE ABOUT ME</div><h2>Always learning.<br/><em>Always connecting.</em></h2></div><div className="about-right"><p>I'm Josef, a BS Information Technology student interested in enterprise connectivity, infrastructure, and helping people solve everyday technical problems.</p><div className="about-line"><span>AREAS OF INTEREST</span><div><span>Networking</span><span>Infrastructure</span><span>IT support</span></div></div></div></section>
-    <section className="background-section" id="background"><div className="container"><div className="section-top"><div><div className="eyebrow"><span className="dot"/> BACKGROUND &amp; CREDENTIALS</div><h2>The person behind the work<span className="period">.</span></h2></div><p>Education, experience, and ongoing learning from Josef's résumé.</p></div><div className="background-grid"><article><span>01 / EDUCATION</span><h3>BS Information Technology</h3><p>Cebu Institute of Technology–University<br/>Expected June 2027</p></article><article><span>02 / SKILLS</span><h3>Networking &amp; support</h3><p>IPv4, subnetting, VLANs, routing and switching; Cisco IOS, Packet Tracer, Wireshark, Windows and Ubuntu.</p></article><article><span>03 / EXPERIENCE</span><h3>Computer &amp; network support</h3><p>Trinidad Municipal College · 2020<br/>300-hour senior high school OJT supporting lab upkeep and basic troubleshooting.</p></article><article><span>04 / CREDENTIALS</span><h3>Certifications &amp; learning</h3><p>TESDA Computer Systems Servicing NC II · Cisco Networking Basics badge · AWS Generative AI Foundations training badge.</p><p>AWS Cloud Foundations coursework completed; badge not issued. CCNA study in progress; not certified.</p></article></div></div></section>
-    <section className="real-projects container"><div className="section-top"><div><div className="eyebrow"><span className="dot"/> PROJECTS &amp; PRACTICAL WORK</div><h2>Beyond the network<span className="period">.</span></h2></div><p>Selected projects from Josef's résumé, with room to add visuals and links.</p></div><div className="real-grid"><article><span>PERSONAL PROJECT / PYTHON</span><h3>Noteworking</h3><p>A desktop prototype for recording lab objectives, commands, verification results, and troubleshooting notes.</p><small>Python · CustomTkinter · JSON</small></article><article><span>INDIVIDUAL ACADEMIC PROJECT</span><h3>Systems Integration and Architecture</h3><p>Connected a web frontend, REST API, and PostgreSQL database, with Docker, access controls, audit logging, and a health check.</p><small>Web · REST API · PostgreSQL · Docker</small></article><article><span>ACADEMIC TEAM CAPSTONE</span><h3>Smart Game Farm Batch Monitoring</h3><p>Led a five-member team developing a web system for gamefowl batch monitoring and reporting.</p><small>Team leadership · Monitoring · Reports</small></article></div></section>
-    <section className="contact" id="contact"><div className="container contact-inner"><div><div className="eyebrow"><span className="dot"/> WHAT'S NEXT</div><h2>Let's build something<br/><em>connected.</em></h2></div><div className="contact-side"><p>Seeking an IT internship in networking, infrastructure, or support.</p><a className="contact-placeholder" href="mailto:josefcajes777@gmail.com">josefcajes777@gmail.com <Icon name="up" size={18}/></a><a className="contact-placeholder linkedin-link" href="https://www.linkedin.com/in/cajes-josef" target="_blank" rel="noreferrer">LinkedIn profile <Icon name="up" size={18}/></a></div></div></section></main>}
-    <footer><div className="container footer-inner"><span>JOSEF CAJES / PORTFOLIO</span><span>PROTOTYPE · LAB EXAMPLES ARE SIMULATED</span><a href="#top" onClick={home}>BACK TO TOP ↑</a></div></footer></>
+  const [navigation, setNavigation] = useState(() => ({hash:window.location.hash, entryId:typeof window.history.state?.portfolioEntry === 'string' ? window.history.state.portfolioEntry as string : `portfolio-${Date.now()}-${Math.random().toString(36).slice(2)}`, restorePosition:typeof window.history.state?.portfolioScroll === 'number' ? window.history.state.portfolioScroll as number : undefined}));
+  const [examplesOpen, setExamplesOpen] = useState(() => window.history.state?.portfolioExamplesOpen === true);
+  const examplesOpenRef = useRef(examplesOpen);
+  const hash = navigation.hash;
+  const route = useMemo(() => resolvePortfolioRoute(hash), [hash]);
+  const mainRef = useRef<HTMLElement>(null);
+  const activeHash = useRef(hash);
+  const activeEntry = useRef(navigation.entryId);
+  const entryPrefix = useRef(navigation.entryId);
+  const entryCounter = useRef(0);
+  const lastProjectsEntry = useRef<string|null>(null);
+  const navigateRef = useRef<(nextHash:string) => void>(nextHash => {window.location.hash = nextHash;});
+  const saveViewRef = useRef<() => void>(() => {});
+  const scrollPositions = useRef(new Map<string, number>());
+  const focusTargets = useRef(new Map<string, string>(typeof window.history.state?.portfolioFocus === 'string' ? [[navigation.entryId, window.history.state.portfolioFocus]] : []));
+  const selectedLab: PacketLab | undefined = route.page === 'lab' ? packetLabs.find(lab => lab.id === route.id) : undefined;
+  const selectedExample = route.page === 'example' ? labs.find(lab => lab.id === route.id) : undefined;
+  const missing = route.page === 'not-found' || (route.page === 'lab' && !selectedLab) || (route.page === 'example' && !selectedExample);
+
+  useEffect(() => {
+    const previousRestoration = window.history.scrollRestoration;
+    window.history.scrollRestoration = 'manual';
+    const nextEntryId = () => `${entryPrefix.current}-${++entryCounter.current}`;
+    const stateFor = (entryId: string, preserveView = false) => {
+      const state = {...(window.history.state && typeof window.history.state === 'object' ? window.history.state : {}), portfolioEntry:entryId};
+      if (!preserveView) {
+        delete state.portfolioScroll;
+        delete state.portfolioFocus;
+        delete state.portfolioExamplesOpen;
+      }
+      return state;
+    };
+    window.history.replaceState(stateFor(activeEntry.current, true), '', window.location.href);
+    if (resolvePortfolioRoute(activeHash.current).page === 'projects') lastProjectsEntry.current = activeEntry.current;
+
+    const saveScroll = () => {
+      scrollPositions.current.set(activeEntry.current, window.scrollY);
+      if (resolvePortfolioRoute(activeHash.current).page === 'projects') lastProjectsEntry.current = activeEntry.current;
+    };
+    const saveViewToHistory = () => {
+      if (window.history.state?.portfolioEntry !== activeEntry.current) return;
+      window.history.replaceState({...stateFor(activeEntry.current, true), portfolioScroll:window.scrollY, portfolioFocus:focusTargets.current.get(activeEntry.current), portfolioExamplesOpen:examplesOpenRef.current}, '', window.location.href);
+    };
+    saveViewRef.current = saveViewToHistory;
+    let scrollSaveTimer: number|undefined;
+    const cancelScrollSave = () => {
+      if (scrollSaveTimer !== undefined) window.clearTimeout(scrollSaveTimer);
+      scrollSaveTimer = undefined;
+    };
+    const onScroll = () => {
+      saveScroll();
+      if (scrollSaveTimer !== undefined) return;
+      saveViewToHistory();
+      scrollSaveTimer = window.setTimeout(() => {
+        scrollSaveTimer = undefined;
+        saveViewToHistory();
+      }, 200);
+    };
+    const navigate = (nextHash: string) => {
+      if (nextHash === activeHash.current) {
+        const sameRoute = resolvePortfolioRoute(nextHash);
+        if (sameRoute.page === 'home' && sameRoute.section !== 'top') document.getElementById(sameRoute.section)?.scrollIntoView({block:'start', behavior:'instant'});
+        else {mainRef.current?.focus({preventScroll:true}); window.scrollTo({top:0, behavior:'instant'});}
+        return;
+      }
+      cancelScrollSave();
+      saveScroll();
+      saveViewToHistory();
+      const previous = resolvePortfolioRoute(activeHash.current);
+      const next = resolvePortfolioRoute(nextHash);
+      const returningToProjects = next.page === 'projects' && (previous.page === 'lab' || previous.page === 'example');
+      const restorePosition = returningToProjects && lastProjectsEntry.current ? scrollPositions.current.get(lastProjectsEntry.current) : undefined;
+      const restoreFocus = returningToProjects && lastProjectsEntry.current ? focusTargets.current.get(lastProjectsEntry.current) : undefined;
+      const entryId = nextEntryId();
+      if (restoreFocus) focusTargets.current.set(entryId, restoreFocus);
+      window.history.pushState(stateFor(entryId), '', nextHash);
+      activeHash.current = nextHash;
+      activeEntry.current = entryId;
+      if (next.page === 'projects') lastProjectsEntry.current = entryId;
+      setNavigation({hash:nextHash, entryId, restorePosition});
+    };
+    navigateRef.current = navigate;
+
+    const followInternalLink = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const target = event.target instanceof Element ? event.target.closest('a') : null;
+      const href = target?.getAttribute('href');
+      if (!target || !href?.startsWith('#') || target.hasAttribute('download') || (target.target && target.target !== '_self')) return;
+      event.preventDefault();
+      if (resolvePortfolioRoute(activeHash.current).page === 'projects' && target.closest('main')) focusTargets.current.set(activeEntry.current, href);
+      navigate(href);
+    };
+    const restoreHistory = (event: PopStateEvent) => {
+      cancelScrollSave();
+      saveScroll();
+      let entryId = event.state?.portfolioEntry;
+      if (typeof entryId !== 'string' || entryId === activeEntry.current) {
+        entryId = nextEntryId();
+        window.history.replaceState(stateFor(entryId, true), '', window.location.href);
+      }
+      const nextHash = window.location.hash;
+      if (typeof event.state?.portfolioFocus === 'string') focusTargets.current.set(entryId, event.state.portfolioFocus);
+      if (typeof event.state?.portfolioExamplesOpen === 'boolean') {
+        examplesOpenRef.current = event.state.portfolioExamplesOpen;
+        setExamplesOpen(event.state.portfolioExamplesOpen);
+      }
+      activeHash.current = nextHash;
+      activeEntry.current = entryId;
+      if (resolvePortfolioRoute(nextHash).page === 'projects') lastProjectsEntry.current = entryId;
+      const storedPosition = typeof event.state?.portfolioScroll === 'number' ? event.state.portfolioScroll as number : undefined;
+      setNavigation({hash:nextHash, entryId, restorePosition:scrollPositions.current.get(entryId) ?? storedPosition});
+    };
+    const followExternalHash = () => {
+      const nextHash = window.location.hash;
+      if (nextHash === activeHash.current) return;
+      cancelScrollSave();
+      saveScroll();
+      const entryId = nextEntryId();
+      window.history.replaceState(stateFor(entryId), '', window.location.href);
+      activeHash.current = nextHash;
+      activeEntry.current = entryId;
+      if (resolvePortfolioRoute(nextHash).page === 'projects') lastProjectsEntry.current = entryId;
+      setNavigation({hash:nextHash, entryId, restorePosition:undefined});
+    };
+
+    window.addEventListener('scroll', onScroll, {passive:true});
+    window.addEventListener('pagehide', saveViewToHistory);
+    window.addEventListener('popstate', restoreHistory);
+    window.addEventListener('hashchange', followExternalHash);
+    document.addEventListener('click', followInternalLink);
+    return () => {
+      window.history.scrollRestoration = previousRestoration;
+      cancelScrollSave();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pagehide', saveViewToHistory);
+      window.removeEventListener('popstate', restoreHistory);
+      window.removeEventListener('hashchange', followExternalHash);
+      document.removeEventListener('click', followInternalLink);
+    };
+  }, []);
+
+  useEffect(() => {
+    document.title = missing ? 'Project not found — Josef Cajes' : selectedLab ? `${selectedLab.title} — Josef Cajes` : selectedExample ? `${selectedExample.shortTitle} — Josef Cajes` : route.page === 'projects' ? 'Projects & labs — Josef Cajes' : 'Josef Cajes — Networking & Infrastructure';
+    const savedPosition = navigation.restorePosition;
+    if (savedPosition !== undefined) {
+      const focusHref = focusTargets.current.get(navigation.entryId);
+      const focusTarget = focusHref ? Array.from(mainRef.current?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? []).find(link => link.getAttribute('href') === focusHref) : undefined;
+      (focusTarget ?? mainRef.current)?.focus({preventScroll:true});
+      window.scrollTo({top:savedPosition, behavior:'instant'});
+    } else if (route.page === 'home' && route.section !== 'top') {
+      const section = document.getElementById(route.section);
+      section?.focus({preventScroll:true});
+      section?.scrollIntoView({block:'start', behavior:'instant'});
+    } else {
+      mainRef.current?.focus({preventScroll:true});
+      window.scrollTo({top:0, behavior:'instant'});
+    }
+  }, [route, navigation.entryId, navigation.restorePosition, missing, selectedLab, selectedExample]);
+
+  let page;
+  if (missing) page = <MissingProject mainRef={mainRef}/>;
+  else if (selectedLab) page = <PacketLabDetail key={selectedLab.id} lab={selectedLab} nextLab={packetLabs[(packetLabs.findIndex(lab => lab.id === selectedLab.id)+1)%packetLabs.length]} mainRef={mainRef}/>;
+  else if (selectedExample) page = <ExampleDetail key={selectedExample.id} lab={selectedExample} nextLab={labs[(labs.findIndex(lab => lab.id === selectedExample.id)+1)%labs.length]} mainRef={mainRef}/>;
+  else if (route.page === 'projects') page = <ProjectsPage mainRef={mainRef} examplesOpen={examplesOpen} onExamplesChange={open => {examplesOpenRef.current = open; setExamplesOpen(open); saveViewRef.current();}}/>;
+  else page = <Landing mainRef={mainRef}/>;
+
+  const backToTop = () => {
+    if (route.page === 'home' && route.section !== 'top') navigateRef.current('#top');
+    else {mainRef.current?.focus({preventScroll:true}); window.scrollTo({top:0,behavior:'instant'});}
+  };
+
+  return <><Header route={route}/>{page}<footer><div className="container footer-inner"><span>JOSEF CAJES / PORTFOLIO</span><span>LAB WALKTHROUGHS ARE SIMULATED</span><button type="button" className="footer-top" onClick={backToTop}>BACK TO TOP <Icon name="arrow" size={14}/></button></div></footer></>;
 }
 
 createRoot(document.getElementById('root')!).render(<App/>);

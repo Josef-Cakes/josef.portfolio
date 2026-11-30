@@ -1,0 +1,24 @@
+{
+  "nodes": [
+    {"id":"ISP","label":"ISPR1","type":"router","x":85,"y":125,"role":"External router","description":"The ISP-side router sits outside the area marked OSPF Area 0 in the reference.","facts":["ISP link: 203.0.113.2/30","Connected to R1 over 203.0.113.0/30"]},
+    {"id":"R1","label":"R1","type":"router","x":270,"y":125,"role":"Edge router","description":"R1 connects the external router to both sides of the four-router topology.","facts":["ISP link: 203.0.113.1/30","To R2: 10.0.12.1/30","To R3: 10.0.13.1/30"]},
+    {"id":"R2","label":"R2","type":"router","x":555,"y":125,"role":"Upper-path router","description":"R2 connects R1 to R4 along the upper and right-hand links of the ring.","facts":["To R1: 10.0.12.2/30","To R4: 10.0.24.1/30"]},
+    {"id":"R3","label":"R3","type":"router","x":270,"y":345,"role":"Lower-path router","description":"R3 connects R1 to R4 along the left-hand and lower links of the ring.","facts":["To R1: 10.0.13.2/30","To R4: 10.0.34.1/30"]},
+    {"id":"R4","label":"R4","type":"router","x":555,"y":345,"role":"LAN gateway router","description":"R4 joins both sides of the router ring to the LAN connected through SW1.","facts":["To R2: 10.0.24.2/30","To R3: 10.0.34.2/30","LAN gateway shown: 192.168.4.254/24"]},
+    {"id":"SW1","label":"SW1","type":"switch","x":750,"y":255,"role":"LAN switch","description":"SW1 connects the PC to R4 on the 192.168.4.0/24 LAN.","facts":["Connected to R4 and PC1","LAN: 192.168.4.0/24"]},
+    {"id":"PC1","label":"PC1","type":"pc","x":750,"y":125,"role":"LAN endpoint","description":"The end device shown on the LAN connects through SW1 to R4.","facts":["Address shown: 192.168.4.1/24","LAN: 192.168.4.0/24"]}
+  ],
+  "links": [
+    {"id":"isp-r1","from":"ISP","to":"R1","network":"203.0.113.0/30","labelX":177,"labelY":92},
+    {"id":"r1-r2","from":"R1","to":"R2","network":"10.0.12.0/30","labelX":412,"labelY":90},
+    {"id":"r1-r3","from":"R1","to":"R3","network":"10.0.13.0/30","labelX":338,"labelY":237},
+    {"id":"r2-r4","from":"R2","to":"R4","network":"10.0.24.0/30","labelX":625,"labelY":237},
+    {"id":"r3-r4","from":"R3","to":"R4","network":"10.0.34.0/30","labelX":412,"labelY":395},
+    {"id":"r4-sw1","from":"R4","to":"SW1","network":"192.168.4.0/24","labelX":740,"labelY":355},
+    {"id":"sw1-pc1","from":"SW1","to":"PC1","network":"192.168.4.0/24"}
+  ],
+  "paths": [
+    {"id":"upper","label":"Via R2","nodes":["ISP","R1","R2","R4","SW1","PC1"]},
+    {"id":"lower","label":"Via R3","nodes":["ISP","R1","R3","R4","SW1","PC1"]}
+  ]
+}
