@@ -15,7 +15,7 @@ Open the local URL printed by Vite. For a production build, run `npm run build`;
 
 The repository currently includes tracked `node_modules` files from Windows. On another operating system, reinstall the dependencies for that platform before running Vite; `npm ci` replaces the existing `node_modules` directory, including those tracked files. Run `npm test` to check the topology data, configuration excerpts, and walkthrough references.
 
-The layout adapts to phone, tablet, and desktop widths. The page includes social-sharing title and description tags; after publishing, add an absolute `og:image` URL if you want a custom image in link previews. Check the published site in iPhone Safari and Android Chrome as well as in social apps' in-app browsers.
+The layout adapts to phone, tablet, and desktop widths. Social previews use the Open Graph and X card tags in `index.html` and the image in `public/portfolio-social-preview.png`. Update the canonical and share URLs there if the production domain changes. Check the published site in iPhone Safari and Android Chrome as well as in social apps' in-app browsers.
 
 The Projects page is available at `#projects`; each interactive lab also has its own shareable link. These hash-based routes work with browser back, forward, and refresh on static hosting without server-side rewrite rules.
 
