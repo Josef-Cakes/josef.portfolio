@@ -59,6 +59,8 @@ button,[role=button]{-webkit-user-select:none;user-select:none}
 .background-grid h4{margin:0 0 6px;color:#285b40;font-size:13px}
 .background-grid p{margin:0;color:#536b5b;font-size:14px;line-height:1.6}
 .background-grid p+p{margin-top:7px}
+.education-profile{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:12px}
+.education-profile img{display:block;object-fit:contain}
 .contact-placeholder{min-height:48px;font-size:14px}
 .ospf-map-mobile,.ospf-mobile-networks{display:none}
 .ospf-map-scroll .ospf-map-desktop{min-width:0}

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState, type RefObject } from 'rea
 import { createRoot } from 'react-dom/client';
 import labs from './data/labs.json';
 import packetLabs from './data/packet-labs.json';
+import citUniversitySeal from './assets/cit-university-seal.png';
 import { OspfPreview, OspfTopology } from './OspfTopology';
 import { NetworkDeviceIcon } from './NetworkSymbols';
 import { PacketLabCard, PacketLabDetail, type PacketLab } from './PacketLab';
@@ -147,7 +148,7 @@ function Landing({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
     <section className="hero container">
       <div className="hero-copy">
         <h1>Hi, I’m Josef.<span className="hero-break"><em>Let’s connect.</em></span></h1>
-        <p>I’m a BSIT student in Cebu City exploring networking, infrastructure, and practical IT support.</p>
+        <p>I am a BSIT student from Cebu Institute of Technology–University, focused on networking, infrastructure, and IT support.</p>
         <div className="hero-actions"><a className="button dark" href="#projects">Explore my work <Icon name="arrow" size={18}/></a><a className="text-link" href="#contact">Get in touch</a></div>
       </div>
       <div className="hero-art" aria-hidden="true">
@@ -166,7 +167,7 @@ function Landing({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
       <div className="about-left">
         <span className="eyebrow">ABOUT ME</span>
         <h2 id="about-title">Networking, infrastructure &amp; IT support<span className="period">.</span></h2>
-        <p>I’m Josef Cajes, an IT student in Cebu City. I document my Packet Tracer practice in five interactive labs that show how networks route traffic, handle outages, and filter access.</p>
+        <p>I’m Josef Cajes, a BSIT student at Cebu Institute of Technology–University. My five interactive Packet Tracer labs show how networks route traffic, handle outages, and filter access.</p>
         <a className="collection-link" href="#projects">Explore my networking labs <Icon name="arrow" size={18}/></a>
       </div>
       <article className="about-experience" aria-labelledby="about-experience-title">
@@ -181,7 +182,10 @@ function Landing({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
         <div className="background-grid">
           <article>
             <h4>Education</h4>
-            <p><strong>BS Information Technology</strong><br/>Cebu Institute of Technology–University<br/>Expected June 2027</p>
+            <div className="education-profile">
+              <img src={citUniversitySeal} width={52} height={52} alt="" decoding="async"/>
+              <p><strong>BS Information Technology</strong><br/>Cebu Institute of Technology–University<br/>Expected June 2027</p>
+            </div>
           </article>
           <article>
             <h4>Technical skills</h4>
