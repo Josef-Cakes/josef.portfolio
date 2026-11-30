@@ -59,9 +59,11 @@ button,[role=button]{-webkit-user-select:none;user-select:none}
 .background-grid h4{margin:0 0 6px;color:#285b40;font-size:13px}
 .background-grid p{margin:0;color:#536b5b;font-size:14px;line-height:1.6}
 .background-grid p+p{margin-top:7px}
-.education-profile{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:12px}
-.education-profile img{display:block;object-fit:contain}
+.qualification-profile{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:12px}
+.qualification-profile img{display:block;object-fit:contain}
+.qualification-level{display:grid;place-items:center;width:52px;height:52px;border:1px solid #cbdcce;border-radius:5px;background:#e9f1e7;color:#285b40;font:700 14px Manrope,Arial,sans-serif}
 .credential-group h5{margin:0 0 4px;color:#405f4c;font-size:12px;line-height:1.5}
+.credential-group .credential-explanation{margin:8px 0 10px}
 .credential-group ul{display:grid;gap:3px;margin:0;padding-inline-start:1.1em;color:#536b5b;font-size:14px;line-height:1.55}
 .credential-group li::marker{color:#63856b}
 .credential-group+.credential-group{margin-top:12px;padding-top:10px;border-top:1px solid #dbe5db}

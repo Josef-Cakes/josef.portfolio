@@ -182,7 +182,7 @@ function Landing({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
         <div className="background-grid">
           <article>
             <h4>Education</h4>
-            <div className="education-profile">
+            <div className="qualification-profile">
               <img src={citUniversitySeal} width={52} height={52} alt="" decoding="async"/>
               <p><strong>BS Information Technology</strong><br/>Cebu Institute of Technology–University<br/>Expected June 2027</p>
             </div>
@@ -195,8 +195,12 @@ function Landing({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
             <h4>Credentials &amp; study</h4>
             <div className="credential-group">
               <h5>Earned credentials</h5>
+              <div className="qualification-profile">
+                <span className="qualification-level" aria-hidden="true">NC II</span>
+                <p><strong>Computer Systems Servicing NC II</strong><br/>TESDA</p>
+              </div>
+              <p className="credential-explanation">NC II stands for National Certificate II. It confirms assessed skills in computer and network setup, maintenance, and repair.</p>
               <ul>
-                <li>TESDA Computer Systems Servicing NC II</li>
                 <li>Cisco Networking Basics badge</li>
                 <li>AWS Generative AI Foundations training badge</li>
               </ul>
