@@ -131,7 +131,13 @@ function ProjectsPage({mainRef, examplesOpen, onExamplesChange}: {mainRef: RefOb
         <div className="real-grid">
           <article><span>PERSONAL PROJECT / PYTHON</span><h3>Noteworking</h3><p>A desktop prototype for recording lab objectives, commands, verification results, and troubleshooting notes.</p><small>Python · CustomTkinter · JSON</small></article>
           <article><span>INDIVIDUAL ACADEMIC PROJECT</span><h3>Systems Integration and Architecture</h3><p>Connected a web frontend, REST API, and PostgreSQL database, with Docker, access controls, audit logging, and a health check.</p><small>Web · REST API · PostgreSQL · Docker</small></article>
-          <article><span>ACADEMIC TEAM CAPSTONE</span><h3>Smart Game Farm Batch Monitoring</h3><p>Led a five-member team developing a web system for gamefowl batch monitoring and reporting.</p><small>Team leadership · Monitoring · Reports</small></article>
+          <article>
+            <span>ACADEMIC CAPSTONE · LEAD DEVELOPER</span>
+            <h3>Poultry Prophet</h3>
+            <p>I led a five-member team building a system for gamefowl batch monitoring and selection review.</p>
+            <p>The mobile progressive web app (PWA) queues supported field updates offline and syncs them when connectivity returns. I used Docker to package the Spring Boot API.</p>
+            <small>Next.js · React · TypeScript · Java (Spring Boot) · Supabase (PostgreSQL) · Docker</small>
+          </article>
         </div>
       </section>
       <details className="example-labs" open={examplesOpen} onToggle={event => onExamplesChange(event.currentTarget.open)}>

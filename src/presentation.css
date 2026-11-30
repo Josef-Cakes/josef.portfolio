@@ -31,6 +31,7 @@ button,[role=button]{-webkit-user-select:none;user-select:none}
 .real-grid article>span,.real-grid small{font-size:11px;letter-spacing:.06em;color:#526f5a;line-height:1.5}
 .real-grid h3{font-size:21px;line-height:1.3}
 .real-grid p{font-size:15px;color:#4d6656;line-height:1.65}
+.real-grid p+p{margin-top:8px}
 .real-grid small{margin-top:22px}
 .example-labs{margin-top:50px;padding:0;border-top:1px solid #cbdacb;border-bottom:1px solid #cbdacb}
 .example-labs summary{display:flex;align-items:center;gap:20px;min-height:82px;padding:18px 0}
