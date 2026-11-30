@@ -15,25 +15,33 @@ button,[role=button]{-webkit-user-select:none;user-select:none}
 .hero-actions{flex-wrap:wrap}
 .hero-actions a{min-height:48px}
 .hero-art{display:grid;gap:8px;width:min(100%,620px);height:auto;margin:0;padding:clamp(14px,2.2vw,28px);background:#e4ede1}
+.persona-heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
 .hero-art h2{margin:0;color:#365d47;font:800 12px/1.4 Manrope,Arial,sans-serif;letter-spacing:.11em;text-transform:uppercase}
+.persona-heading>span{color:#405f4c;font-size:12px;line-height:1.4}
 .persona-map{position:relative;width:min(100%,420px);margin:0 auto;aspect-ratio:1.18;--persona-center:47%;--persona-node-size:clamp(32px,4vw,44px)}
 .persona-map .orbit{top:var(--persona-center);left:50%;height:auto;aspect-ratio:1;transform:translate(-50%,-50%)}
 .persona-map .orbit-one{width:40%}
 .persona-map .orbit-two{width:63%;border-color:#a9c4ab}
 .persona-map .orbit-three{width:78%}
-.persona-core{top:var(--persona-center);left:50%;width:clamp(78px,10vw,112px);aspect-ratio:1;transform:translate(-50%,-50%);display:grid;place-content:center;justify-items:center;gap:4px;background:#2d6248;border-color:#2d6248;color:#fff;box-shadow:0 0 0 clamp(7px,1vw,12px) #d1e2ce}
+.persona-core{top:var(--persona-center);left:50%;width:clamp(78px,10vw,112px);aspect-ratio:1;transform:translate(-50%,-50%);display:grid;place-content:center;justify-items:center;gap:4px;padding:0;background:#2d6248;border-color:#2d6248;color:#fff;box-shadow:0 0 0 clamp(7px,1vw,12px) #d1e2ce;cursor:pointer}
+.persona-core[aria-pressed=false]{background:#f5f8ef;border-color:#a9c4ab;color:#2d6248}
 .persona-core span{font-size:clamp(26px,4vw,42px);line-height:1}
 .persona-core strong{font:700 clamp(12px,1.3vw,15px)/1.2 Manrope,Arial,sans-serif}
 .persona-traits{margin:0;padding:0;list-style:none}
-.persona-trait{position:absolute;top:var(--node-y);left:var(--node-x);width:var(--persona-node-size);height:var(--persona-node-size);transform:translate(-50%,-50%)}
+.persona-trait{position:absolute;top:var(--node-y);left:var(--node-x);width:44px;height:44px;transform:translate(-50%,-50%)}
 .persona-understand{--node-x:24%;--node-y:27%}
 .persona-systems{--node-x:81%;--node-y:43%}
 .persona-patterns{--node-x:43%;--node-y:83%}
-.persona-icon{display:grid;place-items:center;width:100%;height:100%;border:1px solid #a9c4ab;border-radius:50%;background:#f5f8ef;color:#37634a;font-size:clamp(17px,2.2vw,22px);line-height:1}
-.persona-label{position:absolute;top:calc(100% + 4px);left:50%;width:max-content;max-width:clamp(78px,13vw,138px);transform:translateX(-50%);color:#365d47;font-size:clamp(12px,1.2vw,14px);font-weight:700;line-height:1.25;text-align:center}
-.persona-understand .persona-label{top:auto;bottom:calc(100% + 4px)}
+.persona-node-button{display:grid;place-items:center;width:100%;height:100%;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}
+.persona-icon{display:grid;place-items:center;width:var(--persona-node-size);height:var(--persona-node-size);border:1px solid #a9c4ab;border-radius:50%;background:#f5f8ef;color:#37634a;font-size:clamp(17px,2.2vw,22px);line-height:1}
+.persona-node-button[aria-pressed=true] .persona-icon{background:#2d6248;border-color:#2d6248;color:#fff}
+.persona-label{position:absolute;top:calc(50% + var(--persona-node-size)/2 + 4px);left:50%;width:max-content;max-width:clamp(78px,13vw,138px);transform:translateX(-50%);color:#365d47;font-size:clamp(12px,1.2vw,14px);font-weight:700;line-height:1.25;text-align:center}
+.persona-node-button[aria-pressed=true] .persona-label{text-decoration:underline;text-underline-offset:3px}
+.persona-understand .persona-label{top:auto;bottom:calc(50% + var(--persona-node-size)/2 + 4px)}
 .persona-patterns .persona-label{max-width:138px}
-.hero-art figcaption{max-width:48ch;margin:0;color:#405f4c;font-size:13px;line-height:1.5}
+.persona-example{min-width:0;margin:0;padding-top:10px;border-top:1px solid #bed1bd;color:#405f4c;font-size:13px;line-height:1.5}
+.persona-example strong{color:#28543d}
+.persona-example p{max-width:54ch;min-height:4.5em;margin:3px 0 0}
 .projects-section{padding-top:82px;padding-bottom:82px}
 .section-top h2,.about h2,.contact h2,.story-intro h2{letter-spacing:-.04em}
 .section-top h2{margin-top:0}

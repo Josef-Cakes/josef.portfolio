@@ -149,6 +149,52 @@ function ProjectsPage({mainRef, examplesOpen, onExamplesChange}: {mainRef: RefOb
   </main>;
 }
 
+const thinkingExamples = {
+  curiosity: {label:'Curiosity', symbol:'✳', project:'OSPF ring failover', text:'I turned off a link in the simulator to see why OSPF chooses the backup route.'},
+  understand: {label:'How things work', symbol:'↗', project:'Dynamic NAT / PAT', text:'I traced a simulated ping to show which IP address changes at R1 on the request and reply.'},
+  systems: {label:'Systems thinking', symbol:'⌘', project:'Poultry Prophet', text:'I led the team that designed how the mobile app, API, and database handle offline updates.'},
+  patterns: {label:'Pattern recognition', symbol:'◈', project:'Extended ACLs', text:'I compared DNS and ping between the same devices and found the rule that blocks UDP port 53.'},
+} as const;
+const thinkingTraits = ['understand', 'systems', 'patterns'] as const;
+
+function ThinkingDiagram() {
+  const [selected, setSelected] = useState<keyof typeof thinkingExamples>('curiosity');
+  const example = thinkingExamples[selected];
+  const core = thinkingExamples.curiosity;
+
+  return <figure className="hero-art" aria-labelledby="persona-title">
+    <div className="persona-heading">
+      <h2 id="persona-title">How I think</h2>
+      <span>Choose a node</span>
+    </div>
+    <div className="persona-map">
+      <div aria-hidden="true">
+        <span className="orbit orbit-one"/>
+        <span className="orbit orbit-two"/>
+        <span className="orbit orbit-three"/>
+      </div>
+      <button type="button" className="art-node persona-core" aria-pressed={selected === 'curiosity'} aria-controls="persona-example" onClick={() => setSelected('curiosity')}>
+        <span aria-hidden="true">{core.symbol}</span><strong>{core.label}</strong>
+      </button>
+      <ul className="persona-traits" role="list">
+        {thinkingTraits.map(trait => {
+          const node = thinkingExamples[trait];
+          return <li key={trait} className={`persona-trait persona-${trait}`}>
+            <button type="button" className="persona-node-button" aria-pressed={selected === trait} aria-controls="persona-example" onClick={() => setSelected(trait)}>
+              <span className="persona-icon" aria-hidden="true">{node.symbol}</span>
+              <span className="persona-label">{node.label}</span>
+            </button>
+          </li>;
+        })}
+      </ul>
+    </div>
+    <figcaption className="persona-example" id="persona-example" aria-live="polite" aria-atomic="true">
+      <strong>{example.project}</strong>
+      <p>{example.text}</p>
+    </figcaption>
+  </figure>;
+}
+
 function Landing({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
   return <main id="top" ref={mainRef} tabIndex={-1}>
     <section className="hero container">
@@ -157,23 +203,7 @@ function Landing({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
         <p>I am a BSIT student from Cebu Institute of Technology–University, focused on networking, infrastructure, and IT support.</p>
         <div className="hero-actions"><a className="button dark" href="#projects">Explore my work <Icon name="arrow" size={18}/></a><a className="text-link" href="#contact">Get in touch</a></div>
       </div>
-      <figure className="hero-art" aria-labelledby="persona-title">
-        <h2 id="persona-title">How I think</h2>
-        <div className="persona-map">
-          <div aria-hidden="true">
-            <span className="orbit orbit-one"/>
-            <span className="orbit orbit-two"/>
-            <span className="orbit orbit-three"/>
-          </div>
-          <div className="art-node persona-core"><span aria-hidden="true">✳</span><strong>Curiosity</strong></div>
-          <ul className="persona-traits" role="list">
-            <li className="persona-trait persona-understand"><span className="persona-icon" aria-hidden="true">↗</span><span className="persona-label">How things work</span></li>
-            <li className="persona-trait persona-systems"><span className="persona-icon" aria-hidden="true">⌘</span><span className="persona-label">Systems thinking</span></li>
-            <li className="persona-trait persona-patterns"><span className="persona-icon" aria-hidden="true">◈</span><span className="persona-label">Pattern recognition</span></li>
-          </ul>
-        </div>
-        <figcaption>I like tracing a problem step by step until I can explain what happened.</figcaption>
-      </figure>
+      <ThinkingDiagram/>
     </section>
     <section className="projects-section home-work" aria-labelledby="selected-work-title">
       <div className="container">
