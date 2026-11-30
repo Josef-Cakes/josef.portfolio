@@ -21,11 +21,41 @@ main[tabindex="-1"],section[tabindex="-1"]{outline:none}
 @media (hover:hover) and (pointer:fine){.collection-link:hover{color:#173d29;border-color:#285b40}.next-project a:hover{background:#32694e}}
 @media(max-width:700px){
   .home-work-heading .collection-link{margin-top:14px}
-  .projects-page{padding-bottom:64px}
-  .projects-intro{padding:8px 0 38px}
-  .projects-intro .back{margin:4px 0 22px}
+  #projects.projects-page{padding-bottom:44px}
+  .projects-intro{padding:8px 0 24px}
+  .projects-intro .back{margin:0 0 10px}
   .projects-intro h1,.missing-project h1{font-size:clamp(2.45rem,9vw,3.2rem)}
-  .projects-intro p{font-size:15px}
-  .project-collection{padding-top:42px}
-  .projects-page .other-work-heading p{margin-top:8px}
+  .projects-intro p,.projects-page .other-work-heading p{display:none}
+  .project-collection{padding-top:24px}
+  .project-collection .section-top,.projects-page .other-work-heading{margin-bottom:12px}
+  .project-collection .section-top h2,.projects-page .other-work-heading h2{font-size:clamp(26px,6vw,32px)}
+  .project-collection .section-top p{margin-top:5px;font-size:14px}
+  .project-collection .packet-lab-grid{grid-template-columns:minmax(0,1fr);gap:0;border-top:1px solid #dce7dc}
+  .project-collection .packet-lab-card{display:grid;grid-column:auto;grid-template-columns:48px minmax(0,1fr);align-items:start;gap:12px;padding:13px 4px;border:0;border-bottom:1px solid #dce7dc}
+  .project-collection .packet-lab-card .pl-preview{border-radius:4px;background:#edf4eb}
+  .project-collection .packet-lab-card .pl-preview-label{position:static;display:block;padding:5px 3px;text-align:center;color:#355b44;font-size:9px}
+  .project-collection .pl-preview-label span:first-child,.project-collection .pl-preview-footer,.project-collection .pl-graph-preview,.project-collection .pl-card-type{display:none}
+  .project-collection .packet-lab-card .pl-card-info{position:relative;min-width:0;padding:0 20px 0 0}
+  .project-collection .packet-lab-card .pl-card-info h3{margin:0 0 4px;font-size:clamp(16px,4.5vw,18px);line-height:1.3}
+  .project-collection .packet-lab-card .pl-card-info p{font-size:13px;line-height:1.5}
+  .project-collection .packet-lab-card .pl-card-action{position:absolute;inset:0 0 auto auto;margin:0;font-size:0}
+  .project-collection .pl-card-action span{font-size:16px}
+  .projects-page .other-work{margin-top:32px}
+  .projects-page .real-grid{grid-template-columns:minmax(0,1fr);gap:0;border-top:1px solid #dce7dc}
+  .projects-page .real-grid article{padding:13px 4px;border-bottom:1px solid #dce7dc;background:transparent}
+  .projects-page .real-grid h3{margin:4px 0;font-size:18px}
+  .projects-page .real-grid p{margin:0;font-size:14px;line-height:1.55}
+  .projects-page .real-grid p+p{margin-top:6px}
+  .projects-page .real-grid small{display:block;margin-top:8px;letter-spacing:0}
+  .projects-page .example-labs{margin-top:28px}
+  .projects-page .example-labs summary{min-height:64px;padding:12px 0}
+  .projects-page .example-grid{grid-template-columns:minmax(0,1fr);gap:0;padding-bottom:0;border-top:1px solid #dce7dc}
+  .projects-page .example-grid .project-card{display:block;grid-column:auto;border:0}
+  .projects-page .example-grid .project-card+.project-card{border-top:1px solid #dce7dc}
+  .projects-page .example-grid .project-card>:is(.ospf-preview,.diagram),.projects-page .example-grid :is(.card-kicker,.tags,.feature-action){display:none}
+  .projects-page .example-grid .card-info{padding:13px 4px}
+  .projects-page .example-grid .card-title h3{margin:0;font-size:17px}
+  .projects-page .example-grid .card-arrow{width:26px;height:26px;border:0}
+  .projects-page .example-grid .card-info p{min-height:0;margin:4px 0 0;font-size:13px;line-height:1.5}
+  .project-collection .packet-lab-card:hover,.projects-page .example-grid .project-card:hover{transform:none;box-shadow:none}
 }

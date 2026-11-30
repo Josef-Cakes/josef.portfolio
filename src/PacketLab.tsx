@@ -243,8 +243,8 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
   let playbackNote: string | undefined;
   if (isVlanLab) playbackNote = 'Think of VLANs as separate lanes. A trunk carries several lanes on one cable, and SW2 is the junction that routes between them.';
   if (showingFailover) playbackNote = 'R3 loopback 8.8.8.8. Playback shows the path after the network settles.';
-  if (isAclLab) playbackNote = 'Illustrates the saved ACL checks on this path. Service availability is separate.';
-  if (isNatLab) playbackNote = nat ? 'Illustrates address translation on the request and reply.' : 'Run the lab example to see which addresses change at R1.';
+  if (isAclLab) playbackNote = 'An ACL is like a checkpoint. R1 checks the sender, destination, and traffic type. The first matching rule lets the packet through or drops it.';
+  if (isNatLab) playbackNote = 'Think of R1 as a mailroom. It puts its outside IP on outgoing requests as the return address, then uses its records to send replies to the right private IP.';
   if (isOspfLab) playbackNote = 'Illustrates the result after OSPF recalculates. Transit costs use assumed link speeds.';
   const ospfMap = ospf ? {path:ospf.active?.path, disabledLinks} : undefined;
   return <section className="pl-explorer" aria-labelledby={headingId}>
