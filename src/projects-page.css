@@ -13,6 +13,7 @@ main[tabindex="-1"],section[tabindex="-1"]{outline:none}
 .projects-intro p,.missing-project p{max-width:40rem;margin:16px 0 0;color:#526a5a;font-size:16px;line-height:1.65}
 .project-collection{padding-top:65px}
 .projects-page .other-work-heading h2{margin:0;font:700 clamp(25px,2.5vw,32px)/1.2 Manrope,Arial,sans-serif;letter-spacing:-.03em}
+.software-project-toggle{display:none}
 .missing-project{padding-top:90px}
 .missing-project .collection-link{margin-top:22px}
 .next-project a{display:inline-flex;align-items:center;justify-content:space-between;gap:30px;min-height:48px;padding:16px 20px;border:0;background:#214d39;color:#fff;font-size:13px;font-weight:700}
@@ -42,11 +43,15 @@ main[tabindex="-1"],section[tabindex="-1"]{outline:none}
   .project-collection .pl-card-action span{font-size:16px}
   .projects-page .other-work{margin-top:32px}
   .projects-page .real-grid{grid-template-columns:minmax(0,1fr);gap:0;border-top:1px solid #dce7dc}
-  .projects-page .real-grid article{padding:13px 4px;border-bottom:1px solid #dce7dc;background:transparent}
+  .projects-page .real-grid article{padding:13px 4px 4px;border-bottom:1px solid #dce7dc;background:transparent}
   .projects-page .real-grid h3{margin:4px 0;font-size:18px}
   .projects-page .real-grid p{margin:0;font-size:14px;line-height:1.55}
-  .projects-page .real-grid p+p{margin-top:6px}
   .projects-page .real-grid small{display:block;margin-top:8px;letter-spacing:0}
+  .software-project-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:0;border:0;background:transparent;color:#285b40;font:700 13px/1.4 'DM Sans',Arial,sans-serif;text-align:left;cursor:pointer}
+  .software-project-toggle svg{flex:none}
+  .software-project-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
+  .software-project-toggle[aria-expanded=false]+.software-project-details{display:none}
+  .software-project-details{padding-bottom:9px}
   .projects-page .example-labs{margin-top:28px}
   .projects-page .example-labs summary{min-height:64px;padding:12px 0}
   .projects-page .example-grid{grid-template-columns:minmax(0,1fr);gap:0;padding-bottom:0;border-top:1px solid #dce7dc}

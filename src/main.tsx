@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
 import { createRoot } from 'react-dom/client';
 import labs from './data/labs.json';
 import packetLabs from './data/packet-labs.json';
@@ -22,6 +22,7 @@ function Icon({name, size = 20}: {name: string; size?: number}) {
   if(name==='up') return <svg {...common}><path d="M7 17 17 7M7 7h10v10"/></svg>;
   if(name==='back') return <svg {...common}><path d="M19 12H5M11 18l-6-6 6-6"/></svg>;
   if(name==='check') return <svg {...common}><path d="m5 12 4 4L19 6"/></svg>;
+  if(name==='chevron') return <svg {...common}><path d="m6 9 6 6 6-6"/></svg>;
   return <svg {...common}><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 8h18M7 5v3"/></svg>;
 }
 
@@ -115,6 +116,33 @@ function LabCard({lab}: {lab: Lab}) {
   </a>;
 }
 
+function SoftwareProject({label, title, summary, details, stack}: {
+  label: string;
+  title: string;
+  summary: string;
+  details: string;
+  stack: string;
+}) {
+  const id = useId();
+  const [expanded, setExpanded] = useState(false);
+  const titleId = `${id}-title`;
+  const detailsId = `${id}-details`;
+
+  return <article aria-labelledby={titleId}>
+    <span>{label}</span>
+    <h3 id={titleId}>{title}</h3>
+    <p>{summary}</p>
+    <button className="software-project-toggle" type="button" aria-expanded={expanded} aria-controls={detailsId}
+      aria-label={`Details & tech stack for ${title}`} onClick={() => setExpanded(open => !open)}>
+      Details &amp; tech stack <Icon name="chevron" size={17}/>
+    </button>
+    <div className="software-project-details" id={detailsId}>
+      <p>{details}</p>
+      <small>{stack}</small>
+    </div>
+  </article>;
+}
+
 function ProjectsPage({mainRef, examplesOpen, onExamplesChange}: {mainRef: RefObject<HTMLElement|null>; examplesOpen: boolean; onExamplesChange: (open: boolean) => void}) {
   return <main id="projects" className="projects-page" ref={mainRef} tabIndex={-1}>
     <div className="container">
@@ -129,15 +157,18 @@ function ProjectsPage({mainRef, examplesOpen, onExamplesChange}: {mainRef: RefOb
       </section>
       <section className="other-work" aria-labelledby="other-projects-title"><div className="other-work-heading"><h2 id="other-projects-title">More projects<span className="period">.</span></h2><p>A few things I’ve built and worked on.</p></div>
         <div className="real-grid">
-          <article><span>PERSONAL PROJECT / PYTHON</span><h3>Noteworking</h3><p>A desktop prototype for recording lab objectives, commands, verification results, and troubleshooting notes.</p><small>Python · CustomTkinter · JSON</small></article>
-          <article><span>INDIVIDUAL ACADEMIC PROJECT</span><h3>Systems Integration and Architecture</h3><p>Connected a web frontend, REST API, and PostgreSQL database, with Docker, access controls, audit logging, and a health check.</p><small>Web · REST API · PostgreSQL · Docker</small></article>
-          <article>
-            <span>ACADEMIC CAPSTONE · LEAD DEVELOPER</span>
-            <h3>Poultry Prophet</h3>
-            <p>I led a five-member team building a system for gamefowl batch monitoring and selection review.</p>
-            <p>The mobile progressive web app (PWA) queues supported field updates offline and syncs them when connectivity returns. I used Docker to package the Spring Boot API.</p>
-            <small>Next.js · React · TypeScript · Java (Spring Boot) · Supabase (PostgreSQL) · Docker</small>
-          </article>
+          <SoftwareProject label="PERSONAL PROJECT" title="Noteworking"
+            summary="A desktop prototype for documenting networking labs."
+            details="Records lab objectives, commands, verification results, and troubleshooting notes."
+            stack="Python · CustomTkinter · JSON"/>
+          <SoftwareProject label="INDIVIDUAL ACADEMIC PROJECT" title="Systems Integration and Architecture"
+            summary="Connected a web frontend, REST API, and PostgreSQL database."
+            details="Packaged with Docker and added access controls, audit logging, and a health check."
+            stack="Web · REST API · PostgreSQL · Docker"/>
+          <SoftwareProject label="LEAD DEVELOPER · ACADEMIC CAPSTONE" title="Poultry Prophet"
+            summary="I led a five-member team building a system for gamefowl batch monitoring and selection review."
+            details="The mobile progressive web app (PWA) queues supported field updates offline and syncs them when connectivity returns. I used Docker to package the Spring Boot API."
+            stack="Next.js · React · TypeScript · Java (Spring Boot) · Supabase (PostgreSQL) · Docker"/>
         </div>
       </section>
       <details className="example-labs" open={examplesOpen} onToggle={event => onExamplesChange(event.currentTarget.open)}>
