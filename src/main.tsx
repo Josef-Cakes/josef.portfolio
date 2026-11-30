@@ -193,8 +193,21 @@ function Landing({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
           </article>
           <article>
             <h4>Credentials &amp; study</h4>
-            <p>TESDA Computer Systems Servicing NC II. Cisco Networking Basics and AWS Generative AI Foundations badges.</p>
-            <p>AWS Cloud Foundations coursework completed. CCNA study in progress.</p>
+            <div className="credential-group">
+              <h5>Earned credentials</h5>
+              <ul>
+                <li>TESDA Computer Systems Servicing NC II</li>
+                <li>Cisco Networking Basics badge</li>
+                <li>AWS Generative AI Foundations training badge</li>
+              </ul>
+            </div>
+            <div className="credential-group">
+              <h5>Coursework &amp; study</h5>
+              <ul>
+                <li>AWS Cloud Foundations coursework completed</li>
+                <li>CCNA study in progress</li>
+              </ul>
+            </div>
           </article>
         </div>
       </section>
