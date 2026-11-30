@@ -57,6 +57,7 @@
   .packet-process li{gap:2px;font-size:11px}
   .packet-process li span{padding:5px}
   .packet-playback-detail p{font-size:13px}
+  .packet-playback.is-vlan .packet-playback-detail{min-height:49px}
 }
 @media(max-width:350px){.packet-process li{gap:1px;font-size:10px}.packet-process li span{padding:5px 3px}}
 @media(prefers-reduced-motion:reduce){.packet-envelope{animation:none;transform:var(--packet-end)}}

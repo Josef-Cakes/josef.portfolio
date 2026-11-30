@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { buildPingSegments, findPhysicalPath, isPingEndpoint, selectPingEndpoint, PACKET_TRANSITION_MS, type JourneyDevice, type JourneyLink, type JourneyPath, type PingEndpoints } from './packetJourney';
+import { buildPingSegments, describeVlanPlayback, findPhysicalPath, isPingEndpoint, selectPingEndpoint, PACKET_TRANSITION_MS, type JourneyDevice, type JourneyLink, type JourneyPath, type PingEndpoints } from './packetJourney';
 import './packet-journey.css';
 
 type PlaybackStatus = 'idle' | 'playing' | 'paused' | 'complete';
@@ -163,12 +163,6 @@ function segmentDescription(journey: PacketJourney, devices: JourneyDevice[]) {
     if (segment.from === (segment.phase === 'request' ? sourceId : destinationId)) return `${from} sends the ${acl.service} ${segment.phase}.`;
     return `${from} forwards the ${segment.phase} toward ${to}.`;
   }
-  const vlan = journey.path?.vlanRouting;
-  if (vlan?.deviceId === segment.from) {
-    const [fromVlan, toVlan] = segment.phase === 'request'
-      ? [vlan.sourceVlan, vlan.destinationVlan] : [vlan.destinationVlan, vlan.sourceVlan];
-    return `${from} routes from VLAN ${fromVlan} to VLAN ${toVlan}.`;
-  }
   if (segment.phase === 'reply') return segment.from === destinationId
     ? `${from} sends the ICMP echo reply.` : `${from} forwards the reply toward ${to}.`;
   if (segment.from === sourceId) return `${from} sends an ICMP echo request.`;
@@ -185,13 +179,14 @@ type PacketAddresses = {
   mapping: string;
 };
 
-export function PacketJourneyPlayback({journey, devices, showPath = false, note, addresses, stepText}: {
+export function PacketJourneyPlayback({journey, devices, showPath = false, note, addresses, stepText, vlans}: {
   journey: PacketJourney;
   devices: JourneyDevice[];
   showPath?: boolean;
   note?: string;
   addresses?: PacketAddresses;
   stepText?: string;
+  vlans?: ReadonlyMap<string, number>;
 }) {
   const source = devices.find(device => device.id === journey.selection.sourceId)?.label;
   const destination = devices.find(device => device.id === journey.selection.destinationId)?.label;
@@ -203,7 +198,8 @@ export function PacketJourneyPlayback({journey, devices, showPath = false, note,
   const activeStage = noRoute ? -1 : !journey.path ? 0 : status === 'complete' ? stages.length - 1 : journey.active?.phase === 'reply' ? 2 : 1;
   const stateLabel = dropped ? 'Blocked' : noRoute ? 'No route' : status === 'complete' ? 'Complete' : status === 'paused' ? 'Paused' : 'Playing';
   const service = journey.path?.acl?.service;
-  return <section className="packet-playback" aria-label={service ? `${service} playback` : 'Ping process'}>
+  const vlanStep = vlans && describeVlanPlayback(journey.path, journey.active, vlans, status === 'complete');
+  return <section className={`packet-playback${vlans ? ' is-vlan' : ''}`} aria-label={service ? `${service} playback` : 'Ping process'}>
     <div className="packet-playback-top">
       <span className="packet-journey-kicker">{source && destination ? `${source} → ${destination}${service ? ` · ${service}` : ''}` : 'PACKET PLAYBACK'}</span>
       {(journey.path || noRoute) && <span className={`packet-playback-state${dropped || noRoute ? ' is-blocked' : ''}`}>{stateLabel}</span>}
@@ -218,7 +214,7 @@ export function PacketJourneyPlayback({journey, devices, showPath = false, note,
       </dl>
     </div>}
     <div className="packet-playback-detail">
-      <p aria-live={status === 'playing' ? 'off' : 'polite'}>{stepText ?? segmentDescription(journey, devices)}</p>
+      <p aria-live={status === 'playing' ? 'off' : 'polite'}>{stepText ?? vlanStep ?? segmentDescription(journey, devices)}</p>
       {journey.path && <button type="button" onClick={status === 'complete' ? journey.replay : journey.togglePlayback}>{status === 'complete' ? 'Replay' : status === 'paused' ? 'Resume' : 'Pause'}</button>}
     </div>
     {dropped && <details className="packet-acl-rule"><summary>Matching rule <span aria-hidden="true">+</span></summary><strong>{drop.aclName}</strong><code>{drop.rule}</code></details>}

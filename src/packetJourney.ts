@@ -193,6 +193,35 @@ export function findVlanPath(devices: JourneyDevice[], links: JourneyLink[], sou
   };
 }
 
+export function describeVlanPlayback(
+  path: JourneyPath | null,
+  segment: PingSegment | undefined,
+  vlans: ReadonlyMap<string, number>,
+  complete: boolean,
+): string | undefined {
+  if (!path || !segment) return;
+  const source = path.nodes[0], destination = path.nodes[path.nodes.length - 1];
+  const sourceVlan = vlans.get(source), destinationVlan = vlans.get(destination);
+  if (sourceVlan === undefined || destinationVlan === undefined) return;
+
+  const gateway = path.vlanRouting?.deviceId;
+  if (complete) return gateway
+    ? `Reply via ${gateway} · VLAN ${destinationVlan} → ${sourceVlan}.`
+    : `The reply stayed in VLAN ${sourceVlan}.`;
+
+  const request = segment.phase === 'request';
+  const sender = request ? source : destination, receiver = request ? destination : source;
+  const fromVlan = request ? sourceVlan : destinationVlan, toVlan = request ? destinationVlan : sourceVlan;
+  if (segment.from === sender) return gateway
+    ? `${sender} sends to its VLAN ${fromVlan} gateway.`
+    : `${sender} sends within VLAN ${fromVlan}.`;
+  if (segment.from === gateway) return `${gateway} routes VLAN ${fromVlan} → VLAN ${toVlan}.`;
+  if (segment.to === receiver) return `${segment.from} forwards within VLAN ${toVlan}.`;
+
+  // The saved host paths use the SW1–SW2 trunk for the intermediate switching hop.
+  return `The trunk carries VLAN ${fromVlan} traffic.`;
+}
+
 export function buildJourneySteps(devices: JourneyDevice[], links: JourneyLink[], path: JourneyPath): JourneyStep[] {
   const byId = new Map(devices.map(device => [device.id, device]));
   const byLink = new Map(links.map(link => [link.id, link]));

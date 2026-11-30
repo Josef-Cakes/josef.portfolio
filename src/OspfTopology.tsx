@@ -137,7 +137,7 @@ export function OspfTopology({embedded = false}: {embedded?: boolean}) {
       <div className="ospf-canvas-wrap">
         <div className="packet-visual" ref={journeyRef}>
           <OspfRoutePanel scenario={scenario} endpoints="PC1 → R1" links={ringLinks} disabledLinks={disabledLinks} onToggle={toggleLink}
-            routeName={route => route.path.nodes.includes('R2') ? 'Via R2' : 'Via R3'}/>
+            routeName={route => route.path.nodes.includes('R2') ? 'Via R2' : 'Via R3'} showAnalogy={!embedded}/>
           <NetworkLegend/>
           <div className="ospf-map-scroll">
             <NetworkMap selected={selectedId} path={path} standbyPath={standby} disabledLinks={disabledLinks} journey={journey} onSelect={selectDevice}/>

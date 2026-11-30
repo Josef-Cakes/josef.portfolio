@@ -241,6 +241,7 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
     mapping:`${nat.privateIp} ↔ ${nat.outsideIp}`,
   } : undefined;
   let playbackNote: string | undefined;
+  if (isVlanLab) playbackNote = 'Think of VLANs as separate lanes. A trunk carries several lanes on one cable, and SW2 is the junction that routes between them.';
   if (showingFailover) playbackNote = 'R3 loopback 8.8.8.8. Playback shows the path after the network settles.';
   if (isAclLab) playbackNote = 'Illustrates the saved ACL checks on this path. Service availability is separate.';
   if (isNatLab) playbackNote = nat ? 'Illustrates address translation on the request and reply.' : 'Run the lab example to see which addresses change at R1.';
@@ -278,7 +279,7 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
           <NetworkLegend hasServer={lab.devices.some(device => device.kind === 'Server')}/>
           <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} stpAlternates={stpAlternates} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select}/>
           <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} stpAlternates={stpAlternates} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select} mobile/>
-          <PacketJourneyPlayback journey={journey} devices={journeyDevices} showPath={isVlanLab || isOspfLab || showingFailover} note={playbackNote} addresses={addresses} stepText={stepText}/>
+          <PacketJourneyPlayback journey={journey} devices={journeyDevices} showPath={isVlanLab || isOspfLab || showingFailover} note={playbackNote} addresses={addresses} stepText={stepText} vlans={vlans}/>
         </div>
         <LabQuickCheck mission={lab.mission}/>
         <details className="pl-connection-list"><summary>View all connections <span aria-hidden="true">+</span></summary><ul>{lab.links.map(link => <li key={link.id}><button type="button" onClick={() => select({kind:'link',id:link.id})}><strong>{link.from} · {link.to}</strong><span>{link.fromPort} ↔ {link.toPort}</span></button></li>)}</ul></details>
