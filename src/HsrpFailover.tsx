@@ -29,10 +29,7 @@ export function HsrpFailover({scenario, client, poweredOff, onToggle}: {
   }
 
   return <section className="pl-failover" aria-labelledby="pl-failover-title">
-    <div>
-      <h3 id="pl-failover-title">Simulate an outage</h3>
-      <p>Compare what happens when R1 or SW1 loses power.</p>
-    </div>
+    <h3 id="pl-failover-title">Simulate an outage</h3>
     <div className="pl-failover-controls">
       <label>Device
         <select value={device} onChange={event => setDevice(event.currentTarget.value as HsrpPowerDevice)}>
@@ -41,6 +38,7 @@ export function HsrpFailover({scenario, client, poweredOff, onToggle}: {
       </label>
       <button type="button" onClick={() => onToggle(device)}>Turn {poweredOff.has(device) ? 'on' : 'off'} {device}</button>
     </div>
+    <p className="pl-failover-analogy">Think of HSRP as two dispatchers sharing a number, with spanning tree controlling the hallways. PC2 reaches R2 through SW1 when only R1 is off and takes the SW4 → SW2 shortcut when only SW1 is off.</p>
     <div className="pl-failover-status" role="status">
       <strong>{gatewayStatus}</strong>
       <p>{gatewayDetails.join(' · ')}</p>
