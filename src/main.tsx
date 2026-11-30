@@ -157,11 +157,23 @@ function Landing({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
         <p>I am a BSIT student from Cebu Institute of Technology–University, focused on networking, infrastructure, and IT support.</p>
         <div className="hero-actions"><a className="button dark" href="#projects">Explore my work <Icon name="arrow" size={18}/></a><a className="text-link" href="#contact">Get in touch</a></div>
       </div>
-      <div className="hero-art" aria-hidden="true">
-        <div className="art-header"><span>PORTFOLIO / 2026</span><span>NETWORKS &amp; SYSTEMS</span></div>
-        <div className="art-center"><div className="orbit orbit-one"></div><div className="orbit orbit-two"></div><div className="orbit orbit-three"></div><div className="art-node central"><span>✳</span></div><div className="art-node node-a"><span>↗</span></div><div className="art-node node-b"><span>⌘</span></div><div className="art-node node-c"><span>◈</span></div><div className="art-label label-a">NETWORKS</div><div className="art-label label-b">SYSTEMS</div><div className="art-label label-c">LEARNING</div></div>
-        <div className="art-footer"><span>THOUGHTFUL SYSTEMS<br/>START WITH CURIOSITY.</span></div>
-      </div>
+      <figure className="hero-art" aria-labelledby="persona-title">
+        <h2 id="persona-title">How I think</h2>
+        <div className="persona-map">
+          <div aria-hidden="true">
+            <span className="orbit orbit-one"/>
+            <span className="orbit orbit-two"/>
+            <span className="orbit orbit-three"/>
+          </div>
+          <div className="art-node persona-core"><span aria-hidden="true">✳</span><strong>Curiosity</strong></div>
+          <ul className="persona-traits" role="list">
+            <li className="persona-trait persona-understand"><span className="persona-icon" aria-hidden="true">↗</span><span className="persona-label">How things work</span></li>
+            <li className="persona-trait persona-systems"><span className="persona-icon" aria-hidden="true">⌘</span><span className="persona-label">Systems thinking</span></li>
+            <li className="persona-trait persona-patterns"><span className="persona-icon" aria-hidden="true">◈</span><span className="persona-label">Pattern recognition</span></li>
+          </ul>
+        </div>
+        <figcaption>I like tracing a problem step by step until I can explain what happened.</figcaption>
+      </figure>
     </section>
     <section className="projects-section home-work" aria-labelledby="selected-work-title">
       <div className="container">
