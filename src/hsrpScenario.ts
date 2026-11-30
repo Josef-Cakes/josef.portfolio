@@ -10,6 +10,7 @@ type HsrpScenario = {
   activeRouter: string | null;
   standbyRouter: string | null;
   rootSwitch: string | null;
+  alternateLinks: JourneyLink[];
   path: JourneyPath | null;
 };
 
@@ -40,7 +41,7 @@ function switchLinkCost(link: JourneyLink) {
 function switchTree(switches: readonly ScenarioDevice[], links: readonly JourneyLink[]) {
   const bridgeIds = new Set(switches.map(device => device.id));
   const root = [...switches].sort((a, b) => bridgePriority(a) - bridgePriority(b) || a.id.localeCompare(b.id))[0]?.id ?? null;
-  if (!root) return {root, links:[]};
+  if (!root) return {root, links:[], alternateLinks:[]};
 
   const interSwitchLinks = links.filter(link => bridgeIds.has(link.from) && bridgeIds.has(link.to));
   const shortest = new Map<string, number>([[root, 0]]);
@@ -62,7 +63,10 @@ function switchTree(switches: readonly ScenarioDevice[], links: readonly Journey
     }
   }
 
-  return {root, links:Array.from(parent.values())};
+  const forwardingLinks = Array.from(parent.values());
+  const forwardingIds = new Set(forwardingLinks.map(link => link.id));
+  const alternateLinks = interSwitchLinks.filter(link => !forwardingIds.has(link.id));
+  return {root, links:forwardingLinks, alternateLinks};
 }
 
 /** Resolve a client's gateway and upstream path after the selected failures. */
@@ -107,7 +111,7 @@ export function buildHsrpScenario(
   } : null;
 
   // Playback uses this path both ways. The real return path depends on R3's OSPF routes.
-  return {gateway, activeRouter:active?.id ?? null, standbyRouter:standby?.id ?? null, rootSwitch:tree.root, path};
+  return {gateway, activeRouter:active?.id ?? null, standbyRouter:standby?.id ?? null, rootSwitch:tree.root, alternateLinks:tree.alternateLinks, path};
 }
 
 export function findHsrpPath(
@@ -127,5 +131,8 @@ export function findHsrpPath(
 
   const availableDevices = devices.filter(device => !poweredOff.has(device.id));
   const availableLinks = links.filter(link => !poweredOff.has(link.from) && !poweredOff.has(link.to));
-  return findPhysicalPath(availableDevices, availableLinks, sourceId, destinationId);
+  const switches = availableDevices.filter(device => device.kind.toLowerCase() === 'switch');
+  const tree = switchTree(switches, availableLinks);
+  const alternateIds = new Set(tree.alternateLinks.map(link => link.id));
+  return findPhysicalPath(availableDevices, availableLinks.filter(link => !alternateIds.has(link.id)), sourceId, destinationId);
 }

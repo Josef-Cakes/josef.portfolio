@@ -45,7 +45,7 @@ function positions(devices: Device[], mobile: boolean): Map<string, Point> {
   }));
 }
 
-function TopologyGraph({lab, mobile = false, preview = false, selection, stepIndex, journey, vlans, poweredOff, activeGateway, translatingAt, ospf, onSelect}: {
+function TopologyGraph({lab, mobile = false, preview = false, selection, stepIndex, journey, vlans, poweredOff, activeGateway, stpAlternates, translatingAt, ospf, onSelect}: {
   lab: PacketLab;
   mobile?: boolean;
   preview?: boolean;
@@ -55,6 +55,7 @@ function TopologyGraph({lab, mobile = false, preview = false, selection, stepInd
   vlans?: ReadonlyMap<string, number>;
   poweredOff?: ReadonlySet<string>;
   activeGateway?: string | null;
+  stpAlternates?: ReadonlySet<string>;
   translatingAt?: string;
   ospf?: {path?: {nodes: string[]; links: string[]}; disabledLinks: ReadonlySet<string>};
   onSelect?: (selection: Selection) => void;
@@ -75,9 +76,12 @@ function TopologyGraph({lab, mobile = false, preview = false, selection, stepInd
       const from = points.get(link.from)!; const to = points.get(link.to)!;
       const cut = ospf?.disabledLinks.has(link.id);
       const offline = cut || poweredOff?.has(link.from) || poweredOff?.has(link.to);
+      const alternate = stpAlternates?.has(link.id);
       const highlighted = !offline && (activeLinks.has(link.id) || (selection?.kind === 'link' && selection.id === link.id));
       const traversing = journey?.active?.linkId === link.id;
-      return <g key={link.id} className={`pl-edge${highlighted ? ' is-highlighted' : ''}${traversing ? blockedAt ? ' is-blocked' : ' is-traversing' : ''}${offline ? ' is-offline' : highlight && !activeLinks.has(link.id) ? ' is-muted' : ''}`} role={preview ? undefined : 'button'} tabIndex={preview ? undefined : 0} aria-label={preview ? undefined : `Inspect connection ${link.from} ${link.fromPort} to ${link.to} ${link.toPort}${offline ? ', offline' : ''}`} onClick={preview ? undefined : () => onSelect?.({kind:'link',id:link.id})} onKeyDown={preview ? undefined : event => activate(event,{kind:'link',id:link.id})}>
+      const linkState = offline ? ' is-offline' : alternate ? ' is-stp-alternate' : highlight && !activeLinks.has(link.id) ? ' is-muted' : '';
+      const stateLabel = offline ? ', offline' : alternate ? ', blocked by spanning tree' : '';
+      return <g key={link.id} className={`pl-edge${highlighted ? ' is-highlighted' : ''}${traversing ? blockedAt ? ' is-blocked' : ' is-traversing' : ''}${linkState}`} role={preview ? undefined : 'button'} tabIndex={preview ? undefined : 0} aria-label={preview ? undefined : `Inspect connection ${link.from} ${link.fromPort} to ${link.to} ${link.toPort}${stateLabel}`} onClick={preview ? undefined : () => onSelect?.({kind:'link',id:link.id})} onKeyDown={preview ? undefined : event => activate(event,{kind:'link',id:link.id})}>
         <line className="pl-wire" x1={from.x} y1={from.y} x2={to.x} y2={to.y}/>
         <line className="pl-wire-hit" x1={from.x} y1={from.y} x2={to.x} y2={to.y}/>
         {cut && <OspfOutageMarker x={(from.x + to.x) / 2} y={(from.y + to.y) / 2}/>}
@@ -115,13 +119,14 @@ export function PacketLabCard({lab, featured = false}: {lab: PacketLab; featured
   </a>;
 }
 
-function Inspector({lab, selection, vlans, poweredOff, onSelect}: {lab: PacketLab; selection: Selection; vlans?: ReadonlyMap<string, number>; poweredOff: ReadonlySet<string>; onSelect: (selection: Selection) => void}) {
+function Inspector({lab, selection, vlans, poweredOff, stpAlternates, onSelect}: {lab: PacketLab; selection: Selection; vlans?: ReadonlyMap<string, number>; poweredOff: ReadonlySet<string>; stpAlternates?: ReadonlySet<string>; onSelect: (selection: Selection) => void}) {
   if (selection.kind === 'link') {
     const link = lab.links.find(item => item.id === selection.id)!;
     return <aside className="pl-inspector" aria-label="Connection details">
       <span className="pl-inspector-kicker">CONNECTION</span>
       <h3 aria-live="polite">{link.from} <span aria-hidden="true">↔</span> {link.to}</h3>
       <p>{link.media} link from the saved Packet Tracer topology.</p>
+      {stpAlternates?.has(link.id) && <p>Spanning tree keeps this link in reserve for VLAN 1 to prevent a loop.</p>}
       <dl className="pl-facts"><div><dt>{link.from}</dt><dd>{link.fromPort}</dd></div><div><dt>{link.to}</dt><dd>{link.toPort}</dd></div></dl>
       <div className="pl-inspector-actions"><button type="button" onClick={() => onSelect({kind:'device',id:link.from})}>Inspect {link.from}</button><button type="button" onClick={() => onSelect({kind:'device',id:link.to})}>Inspect {link.to}</button></div>
     </aside>;
@@ -185,6 +190,7 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
     : null;
   const scenario = useMemo(() => hsrpClient ? buildHsrpScenario(lab.devices, lab.links, poweredOff, hsrpClient) : null,
     [lab.devices, lab.links, poweredOff, hsrpClient]);
+  const stpAlternates = useMemo(() => scenario ? new Set(scenario.alternateLinks.map(link => link.id)) : undefined, [scenario]);
   const journeyRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!document.hidden && (journey.playback.status === 'playing' || journey.playback.status === 'paused')) revealPacketJourney(journeyRef.current);
@@ -235,7 +241,7 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
     mapping:`${nat.privateIp} ↔ ${nat.outsideIp}`,
   } : undefined;
   let playbackNote: string | undefined;
-  if (showingFailover) playbackNote = 'Illustrated route after failover settles. The example reply retraces the same links.';
+  if (showingFailover) playbackNote = 'R3 loopback 8.8.8.8. Playback shows the path after the network settles.';
   if (isAclLab) playbackNote = 'Illustrates the saved ACL checks on this path. Service availability is separate.';
   if (isNatLab) playbackNote = nat ? 'Illustrates address translation on the request and reply.' : 'Run the lab example to see which addresses change at R1.';
   if (isOspfLab) playbackNote = 'Illustrates the result after OSPF recalculates. Transit costs use assumed link speeds.';
@@ -270,14 +276,14 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
             <p className="pl-traffic-help" id={trafficHelpId}>{aclTrafficHelp[aclService]}</p>
           </div>}
           <NetworkLegend hasServer={lab.devices.some(device => device.kind === 'Server')}/>
-          <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select}/>
-          <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select} mobile/>
+          <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} stpAlternates={stpAlternates} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select}/>
+          <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} stpAlternates={stpAlternates} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select} mobile/>
           <PacketJourneyPlayback journey={journey} devices={journeyDevices} showPath={isVlanLab || isOspfLab || showingFailover} note={playbackNote} addresses={addresses} stepText={stepText}/>
         </div>
         <LabQuickCheck mission={lab.mission}/>
         <details className="pl-connection-list"><summary>View all connections <span aria-hidden="true">+</span></summary><ul>{lab.links.map(link => <li key={link.id}><button type="button" onClick={() => select({kind:'link',id:link.id})}><strong>{link.from} · {link.to}</strong><span>{link.fromPort} ↔ {link.toPort}</span></button></li>)}</ul></details>
       </div>
-      <Inspector lab={lab} selection={selection} vlans={vlans} poweredOff={poweredOff} onSelect={select}/>
+      <Inspector lab={lab} selection={selection} vlans={vlans} poweredOff={poweredOff} stpAlternates={stpAlternates} onSelect={select}/>
     </div>
     <details className="pl-guide"><summary>Explore the saved configuration <span aria-hidden="true">+</span></summary><div className="pl-tour">
       <div aria-live="polite" aria-atomic="true"><strong>{step ? `${stepIndex! + 1} / ${lab.steps.length} · ${step.title}` : 'Configuration guide'}</strong><p>{step ? step.description : 'Explore the key settings and connections in this lab.'}</p></div>

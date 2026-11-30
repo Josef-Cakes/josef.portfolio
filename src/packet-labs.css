@@ -53,6 +53,8 @@
 .pl-failover-controls button{border-color:#295b40;background:#295b40;color:#fff;font-size:14px;font-weight:700;white-space:nowrap}
 .pl-failover-status{grid-column:1/-1;padding-top:8px;border-top:1px solid #d5e3d4;color:#244c34;font-size:14px;line-height:1.45}
 .pl-failover-status p{font-size:12px}
+.pl-failover-status .pl-stp-note{margin-top:5px;font-size:13px}
+.pl-stp-swatch{display:inline-block;width:1.6em;margin-inline-end:.5em;border-top:2px dotted #88642d;vertical-align:middle}
 .pl-graph-mobile{display:none}
 .pl-wire{stroke:#789887;stroke-width:2.5;stroke-dasharray:8 6;fill:none}
 .pl-wire-hit{stroke:transparent;stroke-width:26;fill:none;pointer-events:stroke}
@@ -61,8 +63,10 @@
 .pl-edge.is-traversing .pl-wire{stroke:#b1842d;stroke-width:4;stroke-dasharray:none}
 .pl-edge.is-blocked .pl-wire{stroke:#a13c31;stroke-width:4;stroke-dasharray:none}
 .pl-edge.is-offline .pl-wire{stroke:#a98b81;stroke-width:2.2;stroke-dasharray:4 8}
+.pl-edge.is-stp-alternate .pl-wire{stroke:#88642d;stroke-dasharray:3 7}
 .pl-edge.is-muted,.pl-device.is-muted{opacity:.28}
 .pl-edge:focus-visible .pl-wire{stroke:#9a7625;stroke-width:4.5;stroke-dasharray:none}
+.pl-edge.is-stp-alternate:focus-visible .pl-wire{stroke-dasharray:3 7}
 .pl-device{cursor:pointer;outline:none}
 .pl-device-hit,.pl-label-hit{fill:transparent}
 .pl-device-disc{fill:#e8f0e7;stroke:none}
@@ -123,7 +127,7 @@
   .packet-lab-card:hover{box-shadow:0 12px 28px #1d312814;transform:translateY(-3px)}
   .pl-brief-run:hover{background:#214d39}
   .pl-device:not(.is-selected,.is-offline,.is-blocked,.is-translating):hover .pl-device-disc{fill:#d5e6d5}
-  .pl-edge:not(.is-offline,.is-blocked):hover .pl-wire{stroke:#46785a;stroke-width:4}
+  .pl-edge:not(.is-offline,.is-blocked,.is-stp-alternate):hover .pl-wire{stroke:#46785a;stroke-width:4}
   .pl-tour-controls button:not(:disabled):hover,.pl-inspector-actions button:hover{background:#edf4ec}
   .pl-failover-controls button:hover{background:#214d39}
 }

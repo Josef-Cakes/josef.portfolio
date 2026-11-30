@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { buildHsrpScenario, HSRP_POWER_DEVICES, type HsrpPowerDevice } from './hsrpScenario';
+import { HSRP_POWER_DEVICES, type buildHsrpScenario, type HsrpPowerDevice } from './hsrpScenario';
 
 type Scenario = ReturnType<typeof buildHsrpScenario>;
 
@@ -14,12 +14,24 @@ export function HsrpFailover({scenario, client, poweredOff, onToggle}: {
     ? `${scenario.activeRouter} is active for ${client}.`
     : `${client} has no reachable gateway.`;
   const gatewayDetails = [scenario.standbyRouter ? `Standby ${scenario.standbyRouter}` : 'No standby available',
-    scenario.gateway && `Shared IP ${scenario.gateway}`, scenario.rootSwitch && `Switch root ${scenario.rootSwitch}`].filter(Boolean);
+    scenario.gateway && `Shared IP ${scenario.gateway}`, scenario.rootSwitch && `VLAN 1 root ${scenario.rootSwitch}`].filter(Boolean);
+  const [, accessSwitch, uplink] = scenario.path?.nodes ?? [];
+  const alternate = scenario.alternateLinks.find(link => link.from === accessSwitch || link.to === accessSwitch);
+  const alternatePeer = alternate && (alternate.from === accessSwitch ? alternate.to : alternate.from);
+  const hasAlternates = scenario.alternateLinks.length > 0;
+  let switchNote: string | undefined;
+  if (alternatePeer) {
+    switchNote = `Spanning tree blocks ${accessSwitch} ↔ ${alternatePeer}. ${accessSwitch} forwards via ${uplink}.`;
+  } else if (hasAlternates) {
+    switchNote = 'Amber dashes mark links blocked by spanning tree.';
+  } else if (uplink && uplink === scenario.rootSwitch) {
+    switchNote = `${accessSwitch} now forwards directly to ${uplink}, the VLAN 1 root.`;
+  }
 
   return <section className="pl-failover" aria-labelledby="pl-failover-title">
     <div>
       <h3 id="pl-failover-title">Simulate an outage</h3>
-      <p>Try turning off R1 or SW1 to see the backup path.</p>
+      <p>Compare what happens when R1 or SW1 loses power.</p>
     </div>
     <div className="pl-failover-controls">
       <label>Device
@@ -32,6 +44,7 @@ export function HsrpFailover({scenario, client, poweredOff, onToggle}: {
     <div className="pl-failover-status" role="status">
       <strong>{gatewayStatus}</strong>
       <p>{gatewayDetails.join(' · ')}</p>
+      {switchNote && <p className="pl-stp-note">{hasAlternates && <span className="pl-stp-swatch" aria-hidden="true"/>}{switchNote}</p>}
     </div>
   </section>;
 }

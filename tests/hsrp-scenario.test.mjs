@@ -18,13 +18,15 @@ const {devices, links} = records.find(lab => lab.day === 29);
 const scenario = (...poweredOff) => buildHsrpScenario(devices, links, new Set(poweredOff));
 
 test('the default example uses the higher-priority gateway through the saved root switch', () => {
-  assert.deepEqual(scenario(), {
+  const {alternateLinks, ...result} = scenario();
+  assert.deepEqual(result, {
     gateway:'10.0.1.254',
     activeRouter:'R1',
     standbyRouter:'R2',
     rootSwitch:'SW1',
     path:{nodes:['PC1', 'SW3', 'SW1', 'R1', 'R3'], links:['link-10', 'link-6', 'link-3', 'link-1']},
   });
+  assert.deepEqual(alternateLinks?.map(link => link.id), ['link-7', 'link-9']);
 });
 
 test('switching off R1 uses R2 while keeping the existing switch tree and the virtual IP', () => {
@@ -66,7 +68,27 @@ test('PC2 uses the active shared gateway and keeps its own access switch during 
   assert.equal(outage.activeRouter, 'R2');
   assert.equal(outage.standbyRouter, null);
   assert.equal(outage.gateway, normal.gateway);
+  assert.equal(outage.rootSwitch, 'SW1');
   assert.deepEqual(outage.path, {nodes:['PC2', 'SW4', 'SW1', 'SW2', 'R2', 'R3'], links:['link-11', 'link-8', 'link-5', 'link-4', 'link-2']});
+  assert.deepEqual(outage.alternateLinks?.map(link => link.id), ['link-7', 'link-9']);
+});
+
+test('PC2 uses the direct SW4 to SW2 uplink after the root switch loses power', () => {
+  const outage = buildHsrpScenario(devices, links, new Set(['SW1']), 'PC2');
+  assert.equal(outage.rootSwitch, 'SW2');
+  assert.equal(outage.activeRouter, 'R2');
+  assert.deepEqual(outage.path, {nodes:['PC2', 'SW4', 'SW2', 'R2', 'R3'], links:['link-11', 'link-7', 'link-4', 'link-2']});
+  assert.deepEqual(outage.alternateLinks, []);
+});
+
+test('local pings also follow VLAN 1 forwarding links', () => {
+  const poweredOff = new Set();
+  assert.deepEqual(findHsrpPath(devices, links, poweredOff, 'PC2', 'R2'), {
+    nodes:['PC2', 'SW4', 'SW1', 'SW2', 'R2'], links:['link-11', 'link-8', 'link-5', 'link-4'],
+  });
+  assert.deepEqual(findHsrpPath(devices, links, poweredOff, 'PC2', 'PC1'), {
+    nodes:['PC2', 'SW4', 'SW1', 'SW3', 'PC1'], links:['link-11', 'link-8', 'link-6', 'link-10'],
+  });
 });
 
 test('the selected PC2 and R3 endpoints use the same HSRP route in either direction', () => {
