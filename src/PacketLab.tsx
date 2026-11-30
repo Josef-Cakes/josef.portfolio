@@ -25,6 +25,12 @@ const ospfDay28Links = [
   {id:'link-6', label:'SW3 ↔ R4'},
   {id:'link-7', label:'R4 ↔ R3'},
 ];
+const aclTrafficHelp: Record<AclService, string> = {
+  ping: 'Checks IP reachability. PC1’s ping to SRV1 passes the lab’s ACL.',
+  dns: 'Looks up a hostname’s IP address. R1 blocks DNS from PC1 to SRV1 on UDP 53.',
+  http: 'Requests web content without encryption. R1 blocks TCP 80 from PC3 to SRV2.',
+  https: 'Requests web content with TLS encryption. R1 blocks TCP 443 from PC3 to SRV2.',
+};
 
 type Point = { x: number; y: number };
 function positions(devices: Device[], mobile: boolean): Map<string, Point> {
@@ -142,6 +148,7 @@ function Inspector({lab, selection, vlans, poweredOff, onSelect}: {lab: PacketLa
 
 function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: () => void}) {
   const headingId = useId();
+  const trafficHelpId = `${headingId}-traffic-help`;
   const [selection,setSelection] = useState<Selection>({kind:'device',id:lab.defaultDevice});
   const [stepIndex,setStepIndex] = useState<number|null>(null);
   const [poweredOff, setPoweredOff] = useState<ReadonlySet<string>>(() => new Set());
@@ -250,15 +257,18 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
           {scenario && hsrpClient && <HsrpFailover scenario={scenario} client={hsrpClient} poweredOff={poweredOff} onToggle={togglePower}/>}
           {ospf && <OspfRoutePanel scenario={ospf} endpoints={`${mission.source} → ${mission.destination}`} links={ospfDay28Links}
             disabledLinks={disabledLinks} onToggle={toggleLink} routeName={() => 'Via R2 and R4'} onJumpToRing={onJumpToRing}/>}
-          {isAclLab && <label className="pl-traffic-control">Traffic type
-            <select value={aclService} onChange={event => {
-              const service = event.currentTarget.value as AclService;
-              setAclService(service);
-              if (sourceId && destinationId) journey.playExample(sourceId, destinationId, aclPath(sourceId, destinationId, service));
-            }}>
-              {Object.entries(ACL_SERVICES).map(([key, service]) => <option key={key} value={key}>{service.label}</option>)}
-            </select>
-          </label>}
+          {isAclLab && <div className="pl-traffic">
+            <label className="pl-traffic-control">Traffic type
+              <select value={aclService} aria-describedby={trafficHelpId} onChange={event => {
+                const service = event.currentTarget.value as AclService;
+                setAclService(service);
+                if (sourceId && destinationId) journey.playExample(sourceId, destinationId, aclPath(sourceId, destinationId, service));
+              }}>
+                {Object.entries(ACL_SERVICES).map(([key, service]) => <option key={key} value={key}>{service.label}</option>)}
+              </select>
+            </label>
+            <p className="pl-traffic-help" id={trafficHelpId}>{aclTrafficHelp[aclService]}</p>
+          </div>}
           <NetworkLegend hasServer={lab.devices.some(device => device.kind === 'Server')}/>
           <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select}/>
           <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select} mobile/>

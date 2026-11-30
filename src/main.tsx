@@ -162,8 +162,39 @@ function Landing({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
         <div className="packet-lab-grid home-labs">{packetLabs.slice(0,2).map(lab => <PacketLabCard key={lab.id} lab={lab}/>)}</div>
       </div>
     </section>
-    <section className="about container" id="about" tabIndex={-1}><div className="about-left"><h2>Always learning.<br/><em>Always connecting.</em></h2></div><div className="about-right"><p>I'm Josef, a BS Information Technology student interested in enterprise connectivity, infrastructure, and helping people solve everyday technical problems.</p><div className="about-line"><span>AREAS OF INTEREST</span><div><span>Networking</span><span>Infrastructure</span><span>IT support</span></div></div></div></section>
-    <section className="background-section" id="background" tabIndex={-1}><div className="container"><div className="section-top"><div><h2>Background &amp; learning<span className="period">.</span></h2></div><p>Education, experience, and ongoing learning.</p></div><div className="background-grid"><article><span>EDUCATION</span><h3>BS Information Technology</h3><p>Cebu Institute of Technology–University<br/>Expected June 2027</p></article><article><span>SKILLS</span><h3>Networking &amp; support</h3><p>IPv4, subnetting, VLANs, routing and switching; Cisco IOS, Packet Tracer, Wireshark, Windows and Ubuntu.</p></article><article><span>EXPERIENCE</span><h3>Computer &amp; network support</h3><p>Trinidad Municipal College · 2020<br/>300-hour senior high school OJT supporting lab upkeep and basic troubleshooting.</p></article><article><span>LEARNING</span><h3>Certifications &amp; learning</h3><p>TESDA Computer Systems Servicing NC II · Cisco Networking Basics badge · AWS Generative AI Foundations training badge.</p><p>AWS Cloud Foundations coursework completed; badge not issued. CCNA study in progress; not certified.</p></article></div></div></section>
+    <section className="about container" id="about" tabIndex={-1} aria-labelledby="about-title">
+      <div className="about-left">
+        <span className="eyebrow">ABOUT ME</span>
+        <h2 id="about-title">Networking, infrastructure &amp; IT support<span className="period">.</span></h2>
+        <p>I’m Josef Cajes, an IT student in Cebu City. I document my Packet Tracer practice in five interactive labs that show how networks route traffic, handle outages, and filter access.</p>
+        <a className="collection-link" href="#projects">Explore my networking labs <Icon name="arrow" size={18}/></a>
+      </div>
+      <article className="about-experience" aria-labelledby="about-experience-title">
+        <span className="eyebrow">PRACTICAL EXPERIENCE</span>
+        <p className="about-hours">300 hours</p>
+        <h3 id="about-experience-title">Computer &amp; network support</h3>
+        <p>I helped maintain computer labs and troubleshoot everyday IT issues during my senior high school on-the-job training.</p>
+        <p className="about-placement">Trinidad Municipal College · 2020</p>
+      </article>
+      <section className="about-background" id="background" tabIndex={-1} aria-labelledby="background-title">
+        <h3 id="background-title">Background &amp; training</h3>
+        <div className="background-grid">
+          <article>
+            <h4>Education</h4>
+            <p><strong>BS Information Technology</strong><br/>Cebu Institute of Technology–University<br/>Expected June 2027</p>
+          </article>
+          <article>
+            <h4>Technical skills</h4>
+            <p>IPv4 and subnetting, VLANs, routing and switching. Cisco IOS, Packet Tracer, Wireshark, Windows and Ubuntu.</p>
+          </article>
+          <article>
+            <h4>Credentials &amp; study</h4>
+            <p>TESDA Computer Systems Servicing NC II. Cisco Networking Basics and AWS Generative AI Foundations badges.</p>
+            <p>AWS Cloud Foundations coursework completed. CCNA study in progress.</p>
+          </article>
+        </div>
+      </section>
+    </section>
     <section className="contact" id="contact" tabIndex={-1}><div className="container contact-inner"><div><h2>Let’s build something<br/><em>connected.</em></h2></div><div className="contact-side"><p>Seeking an IT internship in networking, infrastructure, or support.</p><a className="contact-placeholder" href="mailto:josefcajes777@gmail.com">josefcajes777@gmail.com <Icon name="up" size={18}/></a><a className="contact-placeholder linkedin-link" href="https://www.linkedin.com/in/cajes-josef" target="_blank" rel="noreferrer">LinkedIn profile <Icon name="up" size={18}/></a></div></div></section>
   </main>;
 }
