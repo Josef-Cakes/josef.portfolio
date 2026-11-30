@@ -3,8 +3,8 @@ import { isSwitch, NetworkDeviceIcon, NetworkLegend } from './NetworkSymbols';
 import { LabBrief, LabQuickCheck } from './LabMission';
 import { HsrpFailover } from './HsrpFailover';
 import { PacketEnvelope, PacketJourneyPlayback, PacketJourneySetup, revealPacketJourney, usePacketJourney, type PacketJourney } from './PacketJourney';
-import { findPhysicalPath, findVlanPath, getAccessVlans } from './packetJourney';
-import { buildHsrpScenario } from './hsrpScenario';
+import { findVlanPath, getAccessVlans } from './packetJourney';
+import { buildHsrpScenario, findHsrpPath } from './hsrpScenario';
 import { ACL_SERVICES, buildAclScenario, type AclService } from './aclScenario';
 import { buildNatScenario } from './natScenario';
 import { buildOspfScenario, OSPF_DAY28_COSTS } from './ospfScenario';
@@ -155,7 +155,6 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
   const mission = lab.mission;
   const journeyDevices = useMemo(() => lab.devices.map(device => ({id:device.id, label:device.id, kind:device.kind, gateway:device.gateway, addresses:device.addresses, config:device.config})), [lab]);
   const vlans = useMemo(() => isVlanLab ? getAccessVlans(journeyDevices, lab.links) : undefined, [isVlanLab, journeyDevices, lab.links]);
-  const scenario = useMemo(() => isHsrpLab ? buildHsrpScenario(lab.devices, lab.links, poweredOff) : null, [isHsrpLab, lab, poweredOff]);
   const ospf = useMemo(() => isOspfLab ? buildOspfScenario(lab.links, mission.source, mission.destination, OSPF_DAY28_COSTS, disabledLinks) : null,
     [isOspfLab, lab.links, mission, disabledLinks]);
   const aclPath = useMemo(() => (source: string, destination: string, service: AclService) => {
@@ -170,18 +169,15 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
     if (isVlanLab) return (source: string, destination: string) => findVlanPath(journeyDevices, lab.links, source, destination);
     if (isAclLab) return (source: string, destination: string) => aclPath(source, destination, aclService);
     if (isOspfLab) return (source: string, destination: string) => buildOspfScenario(lab.links, source, destination, OSPF_DAY28_COSTS, disabledLinks).active?.path ?? null;
-    if (!scenario) return undefined;
-    const availableDevices = journeyDevices.filter(device => !poweredOff.has(device.id));
-    const availableLinks = lab.links.filter(link => !poweredOff.has(link.from) && !poweredOff.has(link.to));
-    return (source: string, destination: string) => {
-      if (source === lab.mission.source && destination === lab.mission.destination) return scenario.path;
-      if (source === lab.mission.destination && destination === lab.mission.source) {
-        return scenario.path && {nodes:[...scenario.path.nodes].reverse(), links:[...scenario.path.links].reverse()};
-      }
-      return findPhysicalPath(availableDevices, availableLinks, source, destination);
-    };
-  }, [isVlanLab, isAclLab, isOspfLab, aclPath, aclService, disabledLinks, journeyDevices, lab, poweredOff, scenario]);
+    if (isHsrpLab) return (source: string, destination: string) => findHsrpPath(journeyDevices, lab.links, poweredOff, source, destination);
+  }, [isVlanLab, isAclLab, isOspfLab, isHsrpLab, aclPath, aclService, disabledLinks, journeyDevices, lab.links, poweredOff]);
   const journey = usePacketJourney(journeyDevices, lab.links, {resolvePath});
+  const {sourceId, destinationId} = journey.selection;
+  const hsrpClient = isHsrpLab
+    ? [sourceId, destinationId].find(id => lab.devices.some(device => device.id === id && device.kind === 'PC')) ?? mission.source
+    : null;
+  const scenario = useMemo(() => hsrpClient ? buildHsrpScenario(lab.devices, lab.links, poweredOff, hsrpClient) : null,
+    [lab.devices, lab.links, poweredOff, hsrpClient]);
   const journeyRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!document.hidden && (journey.playback.status === 'playing' || journey.playback.status === 'paused')) revealPacketJourney(journeyRef.current);
@@ -201,10 +197,14 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
     const next = new Set(poweredOff);
     if (next.has(device)) next.delete(device);
     else next.add(device);
-    const nextScenario = buildHsrpScenario(lab.devices, lab.links, next);
     setPoweredOff(next);
     setStepIndex(null);
-    journey.playExample(lab.mission.source, lab.mission.destination, nextScenario.path);
+    const usePreset = !sourceId && !destinationId;
+    const source = usePreset ? mission.source : sourceId;
+    const destination = usePreset ? mission.destination : destinationId;
+    if (source && destination) {
+      journey.playExample(source, destination, findHsrpPath(journeyDevices, lab.links, next, source, destination));
+    }
   }
   function toggleLink(id: string) {
     const next = toggleOspfLink(disabledLinks, id);
@@ -214,9 +214,8 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
     journey.playExample(mission.source, mission.destination, route?.path ?? null);
   }
   const step = stepIndex === null ? undefined : lab.steps[stepIndex];
-  const {sourceId, destinationId} = journey.selection;
-  const showingFailover = isHsrpLab && (sourceId === lab.mission.source && destinationId === lab.mission.destination ||
-    sourceId === lab.mission.destination && destinationId === lab.mission.source);
+  const showingFailover = hsrpClient !== null && (sourceId === hsrpClient && destinationId === mission.destination ||
+    sourceId === mission.destination && destinationId === hsrpClient);
   const nat = useMemo(() => isNatLab ? buildNatScenario(journeyDevices, lab.links, journey.path) : null, [isNatLab, journeyDevices, lab.links, journey.path]);
   const frame = nat?.frames[journey.playback.segment];
   const stepText = !frame?.change || !nat ? undefined : frame.change === 'translate-source'
@@ -248,7 +247,7 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
     <div className="pl-workspace">
       <div className="pl-canvas">
         <div className="packet-visual" ref={journeyRef}>
-          {scenario && <HsrpFailover scenario={scenario} poweredOff={poweredOff} onToggle={togglePower}/>}
+          {scenario && hsrpClient && <HsrpFailover scenario={scenario} client={hsrpClient} poweredOff={poweredOff} onToggle={togglePower}/>}
           {ospf && <OspfRoutePanel scenario={ospf} endpoints={`${mission.source} → ${mission.destination}`} links={ospfDay28Links}
             disabledLinks={disabledLinks} onToggle={toggleLink} routeName={() => 'Via R2 and R4'} onJumpToRing={onJumpToRing}/>}
           {isAclLab && <label className="pl-traffic-control">Traffic type

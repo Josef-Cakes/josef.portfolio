@@ -13,8 +13,7 @@ type HsrpScenario = {
   path: JourneyPath | null;
 };
 
-const source = 'PC1';
-const destination = 'R3';
+const upstreamRouter = 'R3';
 
 function findGatewayInterface(device: ScenarioDevice, gateway: string) {
   const configuration = device.config?.map(line => line.trim()).join('\n') ?? '';
@@ -66,24 +65,25 @@ function switchTree(switches: readonly ScenarioDevice[], links: readonly Journey
   return {root, links:Array.from(parent.values())};
 }
 
-/** Show which gateway PC1 can reach after the selected failures, using the saved Day 29 cables. */
+/** Resolve a client's gateway and upstream path after the selected failures. */
 export function buildHsrpScenario(
   devices: readonly ScenarioDevice[],
   links: readonly JourneyLink[],
   poweredOff: ReadonlySet<string>,
+  clientId = 'PC1',
 ): HsrpScenario {
-  const gateway = devices.find(device => device.id === source)?.gateway || null;
+  const gateway = devices.find(device => device.id === clientId)?.gateway || null;
   const available = devices.filter(device => !poweredOff.has(device.id));
   const liveIds = new Set(available.map(device => device.id));
   const liveLinks = links.filter(link => liveIds.has(link.from) && liveIds.has(link.to));
   const switches = available.filter(device => device.kind.toLowerCase() === 'switch');
   const switchIds = new Set(switches.map(device => device.id));
   const tree = switchTree(switches, liveLinks);
-  const local = {...devices.find(device => device.id === source), id:source, label:source, kind:'PC'};
-  const sourceLinks = liveLinks.filter(link => link.from === source ? switchIds.has(link.to) : link.to === source && switchIds.has(link.from));
+  const local = {id:clientId, label:clientId, kind:'PC'};
+  const sourceLinks = liveLinks.filter(link => link.from === clientId ? switchIds.has(link.to) : link.to === clientId && switchIds.has(link.from));
   const candidates = [];
 
-  if (gateway && liveIds.has(source)) {
+  if (gateway && liveIds.has(clientId)) {
     for (const device of available) {
       if (device.kind.toLowerCase() !== 'router') continue;
       const group = findGatewayInterface(device, gateway);
@@ -92,7 +92,7 @@ export function buildHsrpScenario(
         ? link.fromPort === group.port && switchIds.has(link.to)
         : link.to === device.id && link.toPort === group.port && switchIds.has(link.from));
       const lanDevices = [...switches, device].map(node => ({...node, label:node.id}));
-      const lanPath = findPhysicalPath([local, ...lanDevices], [...sourceLinks, ...tree.links, ...lanLinks], source, device.id);
+      const lanPath = findPhysicalPath([local, ...lanDevices], [...sourceLinks, ...tree.links, ...lanLinks], clientId, device.id);
       if (lanPath) candidates.push({id:device.id, priority:group.priority, lanPath});
     }
   }
@@ -100,12 +100,32 @@ export function buildHsrpScenario(
   // R1 has preempt enabled in the lab, so restoring it lets the example return to the preferred gateway.
   const [active, standby] = candidates.sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id));
   const uplink = active && liveLinks.find(link =>
-    (link.from === active.id && link.to === destination) || (link.to === active.id && link.from === destination));
+    (link.from === active.id && link.to === upstreamRouter) || (link.to === active.id && link.from === upstreamRouter));
   const path = uplink ? {
-    nodes:[...active.lanPath.nodes, destination],
+    nodes:[...active.lanPath.nodes, upstreamRouter],
     links:[...active.lanPath.links, uplink.id],
   } : null;
 
-  // Playback uses this path both ways. The real return path to PC1 depends on R3's OSPF routes.
+  // Playback uses this path both ways. The real return path depends on R3's OSPF routes.
   return {gateway, activeRouter:active?.id ?? null, standbyRouter:standby?.id ?? null, rootSwitch:tree.root, path};
+}
+
+export function findHsrpPath(
+  devices: readonly JourneyDevice[],
+  links: readonly JourneyLink[],
+  poweredOff: ReadonlySet<string>,
+  sourceId: string,
+  destinationId: string,
+): JourneyPath | null {
+  const clientId = sourceId === upstreamRouter ? destinationId : sourceId;
+  if ((sourceId === upstreamRouter || destinationId === upstreamRouter) &&
+      devices.some(device => device.id === clientId && device.kind.toLowerCase() === 'pc' && device.gateway)) {
+    const {path} = buildHsrpScenario(devices, links, poweredOff, clientId);
+    if (!path || sourceId === clientId) return path;
+    return {nodes:[...path.nodes].reverse(), links:[...path.links].reverse()};
+  }
+
+  const availableDevices = devices.filter(device => !poweredOff.has(device.id));
+  const availableLinks = links.filter(link => !poweredOff.has(link.from) && !poweredOff.has(link.to));
+  return findPhysicalPath(availableDevices, availableLinks, sourceId, destinationId);
 }
