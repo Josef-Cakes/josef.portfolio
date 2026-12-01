@@ -1,10 +1,14 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import bash from './assets/skills/bash.png';
+import bookOpen from './assets/skills/book-open.svg';
+import chatgpt from './assets/skills/chatgpt.png';
 import cisco from './assets/skills/cisco-router.jpg';
 import git from './assets/skills/git.svg';
+import layers from './assets/skills/layers.svg';
 import linux from './assets/skills/linux.png';
 import nextjs from './assets/skills/nextjs.svg';
 import nmap from './assets/skills/nmap.png';
+import box from './assets/skills/package.svg';
 import python from './assets/skills/python.svg';
 import react from './assets/skills/react.svg';
 import supabase from './assets/skills/supabase.svg';
@@ -23,15 +27,27 @@ const traits = [
 type Skill = {
   name: string;
   example: string;
+  radius: number;
+  angle: number;
+  image: string;
   project?: {name: string; href: string; image: string};
 };
 
-const ciscoSkill = {name:'Cisco', radius:48, angle:27, image:cisco,
-  example:'My Cisco Packet Tracer labs show how VLANs, routing, and failover work.'};
+type Inspection = {skill: Skill; trigger: HTMLButtonElement; reveal: boolean};
 
 // Radii are percentages of the map width. The shared rotation keeps the marks apart.
-const orbitSkills = [
-  ciscoSkill,
+const orbitSkills: Skill[] = [
+  {name:'Cisco', radius:48, angle:27, image:cisco,
+    example:'My Cisco Packet Tracer labs show how VLANs, routing, and failover work.'},
+  {name:'ChatGPT', radius:46, angle:149.5, image:chatgpt,
+    example:'I explore ChatGPT for breaking technical topics into smaller research questions.'},
+  {name:'Claude', radius:33.5, angle:-74.5, image:bookOpen,
+    example:'I explore Claude for organizing notes and comparing explanations while I study.'},
+  {name:'Docker', radius:46.5, angle:-91, image:box,
+    example:'I packaged Poultry Prophet’s Spring Boot API with Docker.'},
+  {name:'Terraform', radius:39.5, angle:43, image:layers,
+    example:'I study how to review infrastructure changes as code.',
+    project:{name:'Terraform project', href:'https://developer.hashicorp.com/terraform', image:terraform}},
   {name:'Bash', radius:23, angle:-97, image:bash,
     example:'I’m learning to turn repeatable Linux commands into small shell scripts.'},
   {name:'Git', radius:34, angle:-99, image:git,
@@ -56,15 +72,6 @@ const orbitSkills = [
     example:'Next.js is part of the mobile web app I led for Poultry Prophet.'},
 ];
 
-const featuredSkills: Skill[] = [
-  ciscoSkill,
-  {name:'ChatGPT', example:'I explore ChatGPT for breaking technical topics into smaller research questions.'},
-  {name:'Claude', example:'I explore Claude for organizing notes and comparing explanations while I study.'},
-  {name:'Docker', example:'I packaged Poultry Prophet’s Spring Boot API with Docker.'},
-  {name:'Terraform', example:'I study how to review infrastructure changes as code.',
-    project:{name:'Terraform project', href:'https://developer.hashicorp.com/terraform', image:terraform}},
-];
-
 function orbitPoint(angle: number, radius: number) {
   const radians = angle * Math.PI / 180;
   return {left:`${50 + radius * Math.cos(radians)}%`, top:`${50 + radius * Math.sin(radians)}%`};
@@ -75,7 +82,8 @@ export function CuriosityOrbit({motionEnabled = true}: {motionEnabled?: boolean}
   const detailRef = useRef<HTMLDivElement>(null);
   const detailId = useId();
   const [inView, setInView] = useState(false);
-  const [selected, setSelected] = useState<Skill | null>(null);
+  const [inspection, setInspection] = useState<Inspection | null>(null);
+  const selected = inspection?.skill;
 
   useEffect(() => {
     const figure = figureRef.current;
@@ -89,15 +97,24 @@ export function CuriosityOrbit({motionEnabled = true}: {motionEnabled?: boolean}
     return () => observer.disconnect();
   }, []);
 
-  function showExample(skill: Skill, pointer: boolean) {
-    setSelected(skill);
+  useLayoutEffect(() => {
     const panel = detailRef.current;
-    if (pointer && panel && panel.getBoundingClientRect().bottom > window.innerHeight) {
-      panel.scrollIntoView({block:'nearest'});
+    if (inspection?.reveal && panel && panel.getBoundingClientRect().bottom > window.innerHeight) {
+      panel.scrollIntoView({block:'nearest', behavior:'instant'});
     }
+  }, [inspection]);
+
+  function closeExample() {
+    inspection?.trigger.focus({preventScroll:true});
+    setInspection(null);
   }
 
-  return <figure className="hero-art" ref={figureRef} aria-label="Curiosity and technical skills">
+  return <figure className="hero-art" ref={figureRef} aria-label="Curiosity and technical skills" onKeyDown={event => {
+    if (event.key === 'Escape' && inspection) {
+      event.stopPropagation();
+      closeExample();
+    }
+  }}>
     <div className="persona-map" data-orbit-running={inView && motionEnabled}>
       <div aria-hidden="true">
         <span className="orbit orbit-one"/>
@@ -123,8 +140,12 @@ export function CuriosityOrbit({motionEnabled = true}: {motionEnabled?: boolean}
           {orbitSkills.map(skill => <li key={skill.name} className="persona-point" style={orbitPoint(skill.angle, skill.radius)}>
             <div className="persona-upright">
               <button className="persona-skill" type="button"
-                aria-label={`Show ${skill.name} example`} aria-pressed={selected === skill} aria-controls={detailId}
-                onClick={event => showExample(skill, event.detail > 0)}>
+                aria-label={`Show ${skill.name} example`} aria-expanded={selected === skill} aria-controls={detailId}
+                onClick={event => {
+                  const trigger = event.currentTarget;
+                  const reveal = event.detail > 0;
+                  setInspection(current => current?.skill === skill ? null : {skill, trigger, reveal});
+                }}>
                 <img src={skill.image} alt="" draggable={false}/>
               </button>
             </div>
@@ -133,17 +154,21 @@ export function CuriosityOrbit({motionEnabled = true}: {motionEnabled?: boolean}
       </div>
     </div>
     <figcaption className="persona-caption">
-      <div className="persona-detail" id={detailId} ref={detailRef} aria-live="polite" aria-atomic="true">
-        <strong>{selected?.name ?? 'Explore my tools'}</strong>
-        <p>{selected?.example ?? 'Tap a skill to see how it fits into my projects or learning.'}
-          {selected?.project && <> <a className="persona-project-link" href={selected.project.href}>
-            <img src={selected.project.image} alt=""/> {selected.project.name}
-          </a></>}
-        </p>
-      </div>
-      <div className="persona-shortcuts" role="group" aria-label="Featured tools">
-        {featuredSkills.map(skill => <button key={skill.name} type="button" aria-pressed={selected === skill}
-          aria-controls={detailId} onClick={() => showExample(skill, false)}>{skill.name}</button>)}
+      <div id={detailId} aria-live="polite" aria-atomic="true">
+        {selected && <div className="persona-detail" ref={detailRef}>
+          <div>
+            <strong>{selected.name}</strong>
+            <p>{selected.example}</p>
+            {selected.project && <a className="persona-project-link" href={selected.project.href}>
+              <img src={selected.project.image} alt=""/> {selected.project.name}
+            </a>}
+          </div>
+          <button className="persona-detail-close" type="button" aria-label="Close skill example" onClick={closeExample}>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="m4 4 8 8m0-8-8 8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+            </svg>
+          </button>
+        </div>}
       </div>
     </figcaption>
   </figure>;

@@ -12,28 +12,33 @@
   content: '';
 }
 
-.hero-art button.persona-skill[aria-pressed='true'] {
+.hero-art button.persona-skill[aria-expanded='true'] {
   border-color: #357550;
   background: #e0edde;
   box-shadow: 0 0 0 2px #d1e2ce;
 }
 
 .persona-caption {
-  position: relative;
-  margin-block-start: 14px;
-  border: 1px solid #bfd3c0;
-  border-radius: 10px;
-  background: #f5f8ef;
-  color: #31573f;
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 10px;
+  width: min(360px, calc(100% - 20px));
+  margin-inline: auto;
+  pointer-events: none;
 }
 
 .persona-detail {
   display: grid;
-  grid-template-rows: auto 1fr;
-  align-content: start;
-  gap: 3px;
-  min-height: 98px;
-  padding: 11px 14px 7px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px;
+  padding: 10px 5px 10px 12px;
+  border: 1px solid #bfd3c0;
+  border-radius: 10px;
+  background: #f5f8ef;
+  color: #31573f;
+  box-shadow: 0 8px 24px #23452f1a;
+  pointer-events: auto;
 }
 
 .persona-detail strong {
@@ -41,7 +46,7 @@
 }
 
 .persona-detail p {
-  margin: 0;
+  margin: 3px 0 0;
   font: 500 13px/1.44 'DM Sans', sans-serif;
 }
 
@@ -61,38 +66,21 @@
   object-fit: contain;
 }
 
-.persona-shortcuts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 0 8px 7px;
-}
-
-.persona-shortcuts button {
-  min-height: 44px;
-  padding: 5px 6px;
-  border: 1px solid #c7dbc6;
-  border-radius: 5px;
+.persona-detail-close {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
   background: transparent;
-  color: #28543b;
+  color: inherit;
   cursor: pointer;
-  font: 700 12px/1.15 'DM Sans', sans-serif;
-  touch-action: manipulation;
-}
-
-.persona-shortcuts button[aria-pressed='true'] {
-  border-color: #bfdbc1;
-  background: #e1eee0;
-}
-
-@container (max-width: 350px) {
-  .persona-shortcuts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .persona-shortcuts button { grid-column: span 2; }
-  .persona-shortcuts button:nth-child(n + 4) { grid-column: span 3; }
 }
 
 .hero-art button.persona-skill:focus-visible,
-.persona-shortcuts button:focus-visible,
+.persona-detail-close:focus-visible,
 .persona-project-link:focus-visible {
   outline: 2px solid #825c26;
   outline-offset: 2px;
@@ -100,5 +88,5 @@
 
 @media (hover: hover) and (pointer: fine) {
   .hero-art button.persona-skill:hover { border-color: #5c8b68; }
-  .persona-shortcuts button:hover { background: #e1eee0; }
+  .persona-detail-close:hover { background: #e1eee0; }
 }
