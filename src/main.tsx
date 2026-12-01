@@ -223,10 +223,11 @@ function Landing({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
             <section className="education-skills" aria-labelledby="education-skills-title">
               <h5 id="education-skills-title">Technical skills</h5>
               <dl>
-                <div><dt>Software development</dt><dd>Python, Java, Spring Boot, React, TypeScript, Node.js</dd></div>
-                <div><dt>Infrastructure &amp; systems</dt><dd>Docker, Active Directory, Windows, Ubuntu</dd></div>
-                <div><dt>Networking &amp; security</dt><dd>IPv4 and subnetting, VLANs, routing and switching, Cisco IOS, Packet Tracer, Wireshark, information security</dd></div>
-                <div><dt>Research</dt><dd>Academic and technical research</dd></div>
+                <div><dt>Software development</dt><dd>Python, Java, Spring Boot, React, Next.js, TypeScript, Node.js, Git</dd></div>
+                <div><dt>Databases</dt><dd>PostgreSQL, Supabase, MySQL</dd></div>
+                <div><dt>Infrastructure &amp; systems</dt><dd>Linux (Ubuntu), Bash, Docker, Ansible, Terraform, AWS, Active Directory, Windows</dd></div>
+                <div><dt>Networking &amp; security</dt><dd>IPv4 and subnetting, VLANs, routing and switching, Cisco IOS, Packet Tracer, Wireshark, Nmap, information security</dd></div>
+                <div><dt>Research &amp; learning</dt><dd>Academic and technical research · Google Search, ChatGPT, Claude</dd></div>
               </dl>
             </section>
           </article>
@@ -452,7 +453,7 @@ function App(){
     else {mainRef.current?.focus({preventScroll:true}); window.scrollTo({top:0,behavior:'instant'});}
   };
 
-  return <><Header route={route}/>{page}<footer><div className="container footer-inner"><span>JOSEF CAJES / PORTFOLIO</span><span>LAB WALKTHROUGHS ARE SIMULATED</span><button type="button" className="footer-top" onClick={backToTop}>BACK TO TOP <Icon name="arrow" size={14}/></button></div></footer></>;
+  return <><Header route={route}/>{page}<footer><div className="container footer-inner"><span>JOSEF CAJES / PORTFOLIO</span><span>LAB WALKTHROUGHS ARE SIMULATED</span><a className="footer-credits" href="/skill-icon-credits.txt">ICON CREDITS</a><button type="button" className="footer-top" onClick={backToTop}>BACK TO TOP <Icon name="arrow" size={14}/></button></div></footer></>;
 }
 
 createRoot(document.getElementById('root')!).render(<App/>);

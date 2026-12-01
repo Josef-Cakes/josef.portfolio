@@ -1,0 +1,40 @@
+Curiosity illustration artwork credits
+
+Bash icon © 2016 Free Software Foundation. Design by ProspectOne.
+Source: https://github.com/odb/official-bash-logo
+Free Art License 1.3: https://artlibre.org/licence/lal/en/
+
+Git logo by Jason Long, under Creative Commons Attribution 3.0 Unported.
+Source: https://git-scm.com/downloads/logos
+License: https://creativecommons.org/licenses/by/3.0/
+
+Linux Tux artwork by Larry Ewing.
+Source: https://www.kernel.org/theme/images/logos/tux.png
+
+Cisco router artwork from the Cisco Network Topology Icons library.
+Source: https://www.cisco.com/c/en/us/about/brand-center/network-topology-icons.html
+
+Next.js and the Next.js logo are trademarks of Vercel Inc.
+Source: https://vercel.com/geist/brands#nextjs-symbol
+
+Nmap is a registered trademark of the Nmap Project.
+Source: https://nmap.org/images/nmap-logo-64px.png
+
+The Python logo is a trademark of the Python Software Foundation.
+Source: https://www.python.org/community/logos/
+
+The React logo is a trademark of Meta Platforms, Inc.
+Source: https://react.dev/images/brand/logo_light.svg
+
+Supabase and the Supabase logo are trademarks of Supabase Inc.
+Source: https://supabase.com/brand
+
+Terraform and the Terraform logo are trademarks of HashiCorp.
+Source: https://www.npmjs.com/package/@hashicorp/mktg-logos
+
+The TypeScript logo is a trademark of Microsoft Corporation.
+Source: https://www.typescriptlang.org/branding/
+
+Wireshark and the fin logo are trademarks of the Wireshark Foundation.
+Source: https://gitlab.com/wireshark/wireshark/-/tree/master/resources/icons
+License: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html

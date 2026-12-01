@@ -15,26 +15,27 @@ button,[role=button]{-webkit-user-select:none;user-select:none}
 .hero-actions{flex-wrap:wrap}
 .hero-actions a{min-height:48px}
 .hero-art{display:block;width:min(100%,620px);height:auto;margin:0;padding:clamp(14px,2.2vw,28px);background:#e4ede1;container-type:inline-size}
-.persona-map{position:relative;width:min(100%,425px);margin:0 auto;aspect-ratio:1;--trait-track:68%;--skill-track:88%}
-.persona-map :is(.orbit,.persona-track){position:absolute;top:50%;left:50%;aspect-ratio:1;transform:translate(-50%,-50%)}
-.persona-map .orbit{height:auto}
-.persona-map .orbit-one{width:40%}
-.persona-map .orbit-two{width:var(--trait-track);border-color:#b4cbb1}
-.persona-map .orbit-three{width:var(--skill-track);border-style:dashed;border-color:#b4cbb1}
+.persona-map{position:relative;width:min(100%,425px);margin:0 auto;aspect-ratio:1}
+.persona-map .orbit{position:absolute;top:50%;left:50%;height:auto;aspect-ratio:1;transform:translate(-50%,-50%)}
+.persona-map .orbit-one{width:43%}
+.persona-map .orbit-two{width:68%;border-color:#b4cbb1}
+.persona-map .orbit-three{width:94%;border-style:dashed;border-color:#bdcfbb}
 .persona-core{top:50%;left:50%;z-index:2;width:clamp(60px,22cqw,101px);aspect-ratio:1;transform:translate(-50%,-50%);place-content:center;justify-items:center;gap:4px;padding:0;background:#2d6248;border-color:#2d6248;color:#fff;box-shadow:0 0 0 clamp(5px,2.1cqw,11px) #d1e2ce}
 .persona-core-symbol{display:block;width:clamp(25px,8.9cqw,40px);aspect-ratio:1}
 .persona-core strong{font:700 clamp(11px,3.2cqw,15px)/1.2 Manrope,Arial,sans-serif}
-.persona-track{margin:0;padding:0;list-style:none}
-.persona-traits{z-index:1;width:var(--trait-track)}
-.persona-skills{width:var(--skill-track)}
+.persona-field,.persona-track{position:absolute;inset:0}
+.persona-track{margin:0;padding:0;list-style:none;pointer-events:none}
+.persona-traits{z-index:1}
 .persona-point,.persona-upright{position:absolute}
 .persona-upright{inset:0 auto auto 0}
 .persona-node,.persona-skill{position:absolute;top:0;left:0;transform:translate(-50%,-50%);display:grid;justify-items:center}
 .persona-node{gap:4px;width:clamp(72px,27cqw,124px)}
 .persona-icon{display:grid;place-items:center;width:clamp(30px,10.4cqw,44px);aspect-ratio:1;border:1px solid #a9c4ab;border-radius:50%;background:#f5f8ef;color:#37634a;font-size:clamp(16px,5.4cqw,23px);line-height:1}
 .persona-label{max-width:100%;color:#31573f;font-size:clamp(11px,3.1cqw,14px);font-weight:700;line-height:1.2;text-align:center;text-wrap:balance}
-.persona-skill{place-items:center;width:clamp(21px,7.4cqw,29px);aspect-ratio:1;border:1px solid #b9ceb7;border-radius:50%;background:#edf4e9;color:#3f674d}
-.persona-skill :is(img,svg){display:block;width:61%;height:61%;object-fit:contain}
+.persona-skill{place-items:center;width:clamp(21px,7.4cqw,29px);aspect-ratio:1;border:1px solid #b9ceb7;border-radius:50%;background:#f8faf5;pointer-events:auto}
+.persona-skill img{display:block;width:70%;height:70%;object-fit:contain}
+a.persona-skill::before{content:'';position:absolute;inset:-3px;border-radius:50%}
+a.persona-skill:focus-visible{outline:2px solid #8e702c;outline-offset:2px}
 .persona-motion{position:absolute;right:6px;bottom:6px;display:none;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;color:#345a43;background:transparent;cursor:pointer}
 .persona-motion svg{width:28px;height:28px;padding:4px;background:#f2f7ee;border:1px solid #a9c4ab;border-radius:50%}
 .persona-motion:focus-visible{outline:2px solid #8e702c;outline-offset:-2px}
@@ -42,17 +43,15 @@ button,[role=button]{-webkit-user-select:none;user-select:none}
 @media(prefers-reduced-motion:no-preference){
   .persona-motion{display:grid}
   .persona-map{--persona-orbit-duration:38s}
-  .persona-track{animation:persona-orbit var(--persona-orbit-duration) linear infinite paused}
+  .persona-field{animation:persona-orbit var(--persona-orbit-duration) linear infinite paused}
   .persona-upright{animation:persona-counterturn var(--persona-orbit-duration) linear infinite paused}
   .persona-core-symbol{animation:persona-symbol-spin 18s linear infinite paused}
-  .persona-map[data-orbit-running=true] :is(.persona-track,.persona-upright,.persona-core-symbol){animation-play-state:running}
+  .persona-map[data-orbit-running=true]:not(:focus-within) :is(.persona-field,.persona-upright,.persona-core-symbol){animation-play-state:running}
 }
-@keyframes persona-orbit{
-  from{transform:translate(-50%,-50%) rotate(0turn)}
-  to{transform:translate(-50%,-50%) rotate(1turn)}
-}
+@keyframes persona-orbit{to{transform:rotate(1turn)}}
 @keyframes persona-counterturn{to{transform:rotate(-1turn)}}
 @keyframes persona-symbol-spin{to{transform:rotate(1turn)}}
+.footer-credits{color:inherit;text-underline-offset:3px}
 .projects-section{padding-top:82px;padding-bottom:82px}
 .section-top h2,.about h2,.contact h2,.story-intro h2{letter-spacing:-.04em}
 .section-top h2{margin-top:0}
