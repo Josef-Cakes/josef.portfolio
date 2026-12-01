@@ -267,10 +267,15 @@ function Landing({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
               <img src={citUniversitySeal} width={52} height={52} alt="" decoding="async"/>
               <p><strong>BS Information Technology</strong><br/>Cebu Institute of Technology–University<br/>Expected June 2027</p>
             </div>
-          </article>
-          <article>
-            <h4>Technical skills</h4>
-            <p>IPv4 and subnetting, VLANs, routing and switching. Cisco IOS, Packet Tracer, Wireshark, Windows and Ubuntu.</p>
+            <section className="education-skills" aria-labelledby="education-skills-title">
+              <h5 id="education-skills-title">Technical skills</h5>
+              <dl>
+                <div><dt>Software development</dt><dd>Python, Java, Spring Boot, React, TypeScript, Node.js</dd></div>
+                <div><dt>Infrastructure &amp; systems</dt><dd>Docker, Active Directory, Windows, Ubuntu</dd></div>
+                <div><dt>Networking &amp; security</dt><dd>IPv4 and subnetting, VLANs, routing and switching, Cisco IOS, Packet Tracer, Wireshark, information security</dd></div>
+                <div><dt>Research</dt><dd>Academic and technical research</dd></div>
+              </dl>
+            </section>
           </article>
           <article>
             <h4>Credentials &amp; study</h4>
