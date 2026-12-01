@@ -85,7 +85,7 @@
   background: #e1eee0;
 }
 
-@container (max-width: 275px) {
+@container (max-width: 350px) {
   .persona-shortcuts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .persona-shortcuts button { grid-column: span 2; }
   .persona-shortcuts button:nth-child(n + 4) { grid-column: span 3; }
