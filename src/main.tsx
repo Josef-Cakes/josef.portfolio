@@ -5,6 +5,7 @@ import packetLabs from './data/packet-labs.json';
 import citUniversitySeal from './assets/cit-university-seal.png';
 import { OspfPreview, OspfTopology } from './OspfTopology';
 import { NetworkDeviceIcon } from './NetworkSymbols';
+import { CuriosityOrbit } from './CuriosityOrbit';
 import { PacketLabCard, PacketLabDetail, type PacketLab } from './PacketLab';
 import { revealPacketJourney } from './PacketJourney';
 import { PACKET_TRANSITION_MS } from './packetJourney';
@@ -178,54 +179,6 @@ function ProjectsPage({mainRef, examplesOpen, onExamplesChange}: {mainRef: RefOb
       </details>
     </div>
   </main>;
-}
-
-const orbitTraits = [
-  {id:'understand', label:'How things work', symbol:'↗'},
-  {id:'systems', label:'Systems thinking', symbol:'⌘'},
-  {id:'patterns', label:'Pattern recognition', symbol:'◈'},
-];
-
-function CuriosityOrbit() {
-  const figureRef = useRef<HTMLElement>(null);
-  const [inView, setInView] = useState(false);
-
-  useEffect(() => {
-    const figure = figureRef.current;
-    if (!figure || typeof IntersectionObserver === 'undefined') return;
-
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.intersectionRatio < .5) return;
-      setInView(true);
-      observer.disconnect();
-    }, {threshold:.5});
-
-    observer.observe(figure);
-    return () => observer.disconnect();
-  }, []);
-
-  return <figure className="hero-art" ref={figureRef}>
-    <div className="persona-map" data-orbit-in-view={inView}>
-      <div aria-hidden="true">
-        <span className="orbit orbit-one"/>
-        <span className="orbit orbit-two"/>
-        <span className="orbit orbit-three"/>
-      </div>
-      <div className="art-node persona-core">
-        <span aria-hidden="true">✳</span><strong>Curiosity</strong>
-      </div>
-      <ul className="persona-traits" role="list">
-        {orbitTraits.map(node =>
-          <li key={node.id} className={`persona-trait persona-${node.id}`}>
-            <div className="persona-node">
-              <span className="persona-icon" aria-hidden="true">{node.symbol}</span>
-              <span className="persona-label">{node.label}</span>
-            </div>
-          </li>
-        )}
-      </ul>
-    </div>
-  </figure>;
 }
 
 function Landing({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
