@@ -1,15 +1,41 @@
+.hero-art.curiosity-orbit {
+  --skill-tile: #e8eef9;
+  --skill-ink: #233651;
+  border-color: var(--portfolio-line);
+  background: var(--portfolio-surface);
+}
+
 .hero-art .persona-map::before {
   position: absolute;
   inset: -8px;
-  background: radial-gradient(circle, #315b3d30 0.65px, transparent 0.85px) center / 12px 12px;
+  background: radial-gradient(circle, #65ceff30 0.65px, transparent 0.85px) center / 12px 12px;
   mask-image: radial-gradient(circle, #000 36%, transparent 77%);
   pointer-events: none;
   content: '';
 }
 
+.hero-art .persona-map .orbit { border-color: #4b5b75; }
+
+.hero-art .persona-core {
+  border-color: #7697ca;
+  background: var(--portfolio-highlight);
+  color: var(--portfolio-ink);
+  box-shadow: 0 0 0 clamp(5px, 2.1cqw, 11px) #27364d;
+}
+
+.hero-art .persona-icon {
+  border-color: #58749d;
+  background: var(--portfolio-tint);
+  color: var(--portfolio-accent);
+}
+
+.hero-art .persona-label { color: var(--portfolio-ink); }
+
 .hero-art .persona-skill {
-  color: #225039;
   padding: 0;
+  border-color: #8194ae;
+  background: var(--skill-tile);
+  color: var(--skill-ink);
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -52,12 +78,12 @@
 .persona-skill-info { font: 750 14px/1 Georgia, serif; }
 
 .hero-art button.persona-skill[aria-expanded='true'] {
-  border-color: #357550;
-  background: #e0edde;
-  box-shadow: 0 2px 5px #23452f29;
+  border-color: var(--portfolio-accent);
+  background: var(--skill-tile);
+  box-shadow: 0 0 0 2px var(--portfolio-accent);
 }
 
-.hero-art .persona-skill:active { background: #cce1cd; }
+.hero-art .persona-skill:active { border-color: var(--portfolio-accent); }
 
 .persona-caption {
   position: absolute;
@@ -74,10 +100,11 @@
   align-items: start;
   gap: 6px;
   padding: 10px 5px 10px 12px;
+  border: 1px solid #58749d;
   border-radius: 12px;
-  background: #f7fbf3;
-  color: #254b36;
-  box-shadow: 0 6px 20px #23452f30;
+  background: var(--portfolio-tint);
+  color: var(--portfolio-ink);
+  box-shadow: 0 6px 20px #0a0d14a6;
   pointer-events: auto;
   scroll-margin-block: 80px 14px;
 }
@@ -88,6 +115,7 @@
 
 .persona-detail p {
   margin: 3px 0 0;
+  color: var(--portfolio-text);
   font: 500 13px/1.44 'DM Sans', sans-serif;
 }
 
@@ -96,7 +124,8 @@
   align-items: center;
   gap: 4px;
   min-height: 24px;
-  color: inherit;
+  color: var(--portfolio-accent);
+  text-decoration: underline;
   text-underline-offset: 2px;
   white-space: nowrap;
 }
@@ -104,6 +133,8 @@
 .persona-project-link img {
   width: 12px;
   height: 12px;
+  border-radius: 2px;
+  background: var(--skill-tile);
   object-fit: contain;
 }
 
@@ -124,15 +155,15 @@
 .persona-detail:focus-visible,
 .persona-detail-close:focus-visible,
 .persona-project-link:focus-visible {
-  outline: 2px solid #825c26;
+  outline: 2px solid var(--portfolio-focus);
   outline-offset: 2px;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .hero-art .persona-skill:hover:not(:active, [aria-expanded='true']) {
-    border-color: #5c8b68;
-    background: #fff;
-    box-shadow: 0 2px 5px #23452f26;
+    border-color: var(--portfolio-accent);
+    background: var(--portfolio-ink);
+    box-shadow: 0 0 0 2px #516990;
   }
-  .persona-detail-close:hover { background: #e1eee0; }
+  .persona-detail-close:hover { background: var(--portfolio-highlight); }
 }

@@ -3,7 +3,7 @@ import { isSwitch, NetworkDeviceIcon, NetworkLegend } from './NetworkSymbols';
 import { LabBrief, LabQuickCheck } from './LabMission';
 import { DeviceDetailsDialog, DeviceDetailsHint, useDevicePress, type DetailsTrigger } from './DeviceDetails';
 import { HsrpFailover } from './HsrpFailover';
-import { PacketEnvelope, PacketJourneyPlayback, PacketJourneySetup, usePacketJourney, useRevealPacketRun, type PacketJourney } from './PacketJourney';
+import { PacketEnvelope, PacketJourneyPlayback, PacketJourneySetup, revealPacketJourney, usePacketJourney, useRevealPacketRun, type PacketJourney } from './PacketJourney';
 import { findVlanPath, getAccessVlans } from './packetJourney';
 import { buildHsrpScenario, findHsrpPath, HSRP_POWER_DEVICES } from './hsrpScenario';
 import { ACL_SERVICES, buildAclScenario, type AclService } from './aclScenario';
@@ -246,6 +246,7 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
     journey.reset();
     setStepIndex(index);
     setSelection({kind:'device',id:lab.steps[index].devices[0]});
+    if (isOspfLab) revealPacketJourney(journeyRef.current);
   };
   function togglePower(device: string) {
     const next = new Set(poweredOff);
@@ -289,70 +290,104 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
   if (isNatLab) playbackNote = 'Think of R1 as a mailroom. It puts its outside IP on outgoing requests as the return address, then uses its records to send replies to the right private IP.';
   if (isOspfLab) playbackNote = 'Illustrates the result after OSPF recalculates. Transit costs use assumed link speeds.';
   const ospfMap = ospf ? {path:ospf.active?.path, disabledLinks} : undefined;
-  return <section className="pl-explorer" aria-labelledby={headingId}>
-    <LabBrief mission={lab.mission} headingId={headingId} runLabel={isAclLab ? 'Run DNS example' : undefined} onRun={() => {
-      setStepIndex(null);
-      if (isAclLab) {
-        setAclService('dns');
-        journey.playExample(lab.mission.source, lab.mission.destination, aclPath(lab.mission.source, lab.mission.destination, 'dns'));
-        return;
-      }
-      journey.playExample(lab.mission.source, lab.mission.destination);
-    }}/>
-    <div className="pl-workspace">
-      <PacketJourneySetup journey={journey} poweredOff={poweredOff} title={isAclLab ? 'Traffic endpoints' : undefined} compact/>
-      <div className="pl-canvas">
-        <div className="packet-visual" ref={journeyRef}>
-          {scenario && hsrpClient && <HsrpFailover scenario={scenario} client={hsrpClient}/>}
-          {ospf && <OspfRoutePanel scenario={ospf} endpoints={`${mission.source} → ${mission.destination}`} links={ospfDay28Links}
-            disabledLinks={disabledLinks} onToggle={toggleLink} routeName={() => 'Via R2 and R4'} onJumpToRing={onJumpToRing}/>}
-          {isAclLab && <div className="pl-traffic">
-            <label className="pl-traffic-control">Traffic type
-              <select value={aclService} aria-describedby={trafficHelpId} onChange={event => {
-                const service = event.currentTarget.value as AclService;
-                setAclService(service);
-                if (sourceId && destinationId) journey.playExample(sourceId, destinationId, aclPath(sourceId, destinationId, service));
-              }}>
-                {Object.entries(ACL_SERVICES).map(([key, service]) => <option key={key} value={key}>{service.label}</option>)}
-              </select>
-            </label>
-            <p className="pl-traffic-help" id={trafficHelpId}>{aclTrafficHelp[aclService]}</p>
-          </div>}
-          <div className="pl-map-tools">
-            <NetworkLegend hasServer={lab.devices.some(device => device.kind === 'Server')}/>
-            <DeviceDetailsHint target={selection.kind === 'device' ? selection.id : 'selected connection'}
-              hint={isHsrpLab ? 'Long press a device for details and power controls.' : undefined}
-              onInspect={trigger => setInspection({selection,trigger})}/>
-          </div>
-          <details className="pl-guide">
-            <summary>Explore the saved configuration <span aria-hidden="true">+</span></summary>
-            <div className="pl-tour">
-              <div aria-live="polite" aria-atomic="true">
-                <strong ref={guideHeadingRef} tabIndex={-1}>{step ? `${stepIndex! + 1} / ${lab.steps.length} · ${step.title}` : 'Configuration guide'}</strong>
-                <p>{step ? step.description : 'Explore the key settings and connections in this lab.'}</p>
-              </div>
-              <div className="pl-tour-controls">
-                {stepIndex === null ? <button ref={guideStartRef} type="button" onClick={() => goTo(0,true)}>Start guide</button> : <>
-                  <button type="button" disabled={stepIndex === 0} onClick={() => goTo(stepIndex - 1, stepIndex === 1)}>Previous</button>
-                  <button type="button" disabled={stepIndex === lab.steps.length - 1} onClick={() => goTo(stepIndex + 1, stepIndex === lab.steps.length - 2)}>Next</button>
-                  <button type="button" onClick={() => {
-                    guideFocus.current = 'start';
-                    setStepIndex(null);
-                    setSelection({kind:'device',id:lab.defaultDevice});
-                  }}>Overview</button>
-                </>}
-              </div>
-            </div>
-          </details>
-          <div className={`pl-topology-map${step ? ' is-guided' : ''}`}>
-            <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} stpAlternates={stpAlternates} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select} onInspect={inspectDevice}/>
-            <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} stpAlternates={stpAlternates} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select} onInspect={inspectDevice} mobile/>
-          </div>
-          <PacketJourneyPlayback journey={journey} devices={journeyDevices} showPath={isVlanLab || isOspfLab || showingFailover} note={playbackNote} addresses={addresses} stepText={stepText} vlans={vlans}/>
-        </div>
-        <LabQuickCheck mission={lab.mission}/>
+  function runExample() {
+    setStepIndex(null);
+    if (isAclLab) {
+      setAclService('dns');
+      journey.playExample(mission.source, mission.destination, aclPath(mission.source, mission.destination, 'dns'));
+      return;
+    }
+    journey.playExample(mission.source, mission.destination);
+  }
+
+  const mapTools = <div className="pl-map-tools">
+    <NetworkLegend hasServer={lab.devices.some(device => device.kind === 'Server')}/>
+    <DeviceDetailsHint target={selection.kind === 'device' ? selection.id : 'selected connection'}
+      hint={isHsrpLab ? 'Long press a device for details and power controls.' : undefined}
+      onInspect={trigger => setInspection({selection,trigger})}/>
+  </div>;
+  const guide = <details className="pl-guide">
+    <summary>Explore the saved configuration <span aria-hidden="true">+</span></summary>
+    <div className="pl-tour">
+      <div aria-live="polite" aria-atomic="true">
+        <strong ref={guideHeadingRef} tabIndex={-1}>{step ? `${stepIndex! + 1} / ${lab.steps.length} · ${step.title}` : 'Configuration guide'}</strong>
+        <p>{step ? step.description : 'Explore the key settings and connections in this lab.'}</p>
+      </div>
+      <div className="pl-tour-controls">
+        {stepIndex === null ? <button ref={guideStartRef} type="button" onClick={() => goTo(0,true)}>Start guide</button> : <>
+          <button type="button" disabled={stepIndex === 0} onClick={() => goTo(stepIndex - 1, stepIndex === 1)}>Previous</button>
+          <button type="button" disabled={stepIndex === lab.steps.length - 1} onClick={() => goTo(stepIndex + 1, stepIndex === lab.steps.length - 2)}>Next</button>
+          <button type="button" onClick={() => {
+            guideFocus.current = 'start';
+            setStepIndex(null);
+            setSelection({kind:'device',id:lab.defaultDevice});
+          }}>Overview</button>
+        </>}
       </div>
     </div>
+  </details>;
+  const topology = <div id={`${headingId}-topology`} ref={isOspfLab ? journeyRef : undefined} className={`pl-topology-map${step ? ' is-guided' : ''}`}>
+    <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} stpAlternates={stpAlternates} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select} onInspect={inspectDevice}/>
+    <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} stpAlternates={stpAlternates} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select} onInspect={inspectDevice} mobile/>
+  </div>;
+  const playback = <PacketJourneyPlayback journey={journey} devices={journeyDevices} showPath={isVlanLab || isOspfLab || showingFailover} note={playbackNote} addresses={addresses} stepText={stepText} vlans={vlans}/>;
+
+  return <section className="pl-explorer" aria-labelledby={headingId}>
+    {ospf ? <div className="pl-workspace pl-ospf-workspace">
+      <div className="pl-ospf-stage">
+        <div className="pl-ospf-mission">
+          <h2 id={headingId}>{mission.title}</h2>
+          <p>{mission.scenario}</p>
+          <button type="button" className="pl-brief-run" aria-controls={`${headingId}-topology`} onClick={runExample}>
+            Run example <span>{mission.source} → {mission.destination}</span>
+          </button>
+        </div>
+        <div className="pl-ospf-visual">
+          {topology}
+          {guide}
+          {playback}
+          {mapTools}
+        </div>
+      </div>
+      <details className="pl-ospf-options">
+        <summary>Choose endpoints and test route changes <span aria-hidden="true">+</span></summary>
+        <p className="pl-ospf-learning">{mission.learn}</p>
+        <PacketJourneySetup journey={journey} compact/>
+        <OspfRoutePanel scenario={ospf} endpoints={`${mission.source} → ${mission.destination}`} links={ospfDay28Links}
+          disabledLinks={disabledLinks} onToggle={toggleLink} routeName={() => 'Via R2 and R4'}/>
+      </details>
+      <LabQuickCheck mission={mission}/>
+      {onJumpToRing && <button type="button" className="ospf-ring-jump pl-ospf-ring-jump" onClick={onJumpToRing}>
+        Jump to the ring example <span aria-hidden="true">↓</span>
+      </button>}
+    </div> : <>
+      <LabBrief mission={mission} headingId={headingId} runLabel={isAclLab ? 'Run DNS example' : undefined} onRun={runExample}/>
+      <div className="pl-workspace">
+        <PacketJourneySetup journey={journey} poweredOff={poweredOff} title={isAclLab ? 'Traffic endpoints' : undefined} compact/>
+        <div className="pl-canvas">
+          <div className="packet-visual" ref={journeyRef}>
+            {scenario && hsrpClient && <HsrpFailover scenario={scenario} client={hsrpClient}/>}
+            {isAclLab && <div className="pl-traffic">
+              <label className="pl-traffic-control">Traffic type
+                <select value={aclService} aria-describedby={trafficHelpId} onChange={event => {
+                  const service = event.currentTarget.value as AclService;
+                  setAclService(service);
+                  if (sourceId && destinationId) journey.playExample(sourceId, destinationId, aclPath(sourceId, destinationId, service));
+                }}>
+                  {Object.entries(ACL_SERVICES).map(([key, service]) => <option key={key} value={key}>{service.label}</option>)}
+                </select>
+              </label>
+              <p className="pl-traffic-help" id={trafficHelpId}>{aclTrafficHelp[aclService]}</p>
+            </div>}
+            {mapTools}
+            {guide}
+            {topology}
+            {playback}
+          </div>
+          <LabQuickCheck mission={mission}/>
+        </div>
+      </div>
+    </>}
     {inspection && <DeviceDetailsDialog label={inspection.selection.kind === 'device' ? 'Device details' : 'Connection details'}
       trigger={inspection.trigger} onClose={() => setInspection(null)} contentKey={`${inspection.selection.kind}:${inspection.selection.id}`}>
       <Inspector key={`${inspection.selection.kind}:${inspection.selection.id}`} lab={lab} selection={inspection.selection} vlans={vlans}

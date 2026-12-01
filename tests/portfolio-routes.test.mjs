@@ -5,7 +5,7 @@ import typescript from 'typescript';
 
 const source = readFileSync(new URL('../src/portfolioRoutes.ts', import.meta.url), 'utf8');
 const javascript = typescript.transpileModule(source, {compilerOptions: {module: typescript.ModuleKind.ESNext, target: typescript.ScriptTarget.ES2022}}).outputText;
-const { resolvePortfolioRoute, labHref, exampleHref } = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString('base64')}`);
+const { resolvePortfolioRoute, labHref, exampleHref, poultryProphetHref } = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString('base64')}`);
 
 test('home sections and the project collection have distinct shareable routes', () => {
   assert.deepEqual(resolvePortfolioRoute(''), {page:'home', section:'top'});
@@ -21,6 +21,14 @@ test('lab and example links resolve after a refresh, including encoded identifie
   assert.deepEqual(resolvePortfolioRoute(labHref('ospf part/3')), {page:'lab', id:'ospf part/3'});
   assert.deepEqual(resolvePortfolioRoute(exampleHref('ospf-area-zero')), {page:'example', id:'ospf-area-zero'});
   assert.deepEqual(resolvePortfolioRoute('#projects/labs/ospf-area-zero'), {page:'lab', id:'ospf-area-zero'});
+});
+
+test('the Poultry Prophet case study has a direct route separate from the software list', () => {
+  assert.equal(poultryProphetHref, '#projects/software/poultry-prophet');
+  assert.deepEqual(resolvePortfolioRoute(poultryProphetHref), {page:'case-study'});
+  assert.deepEqual(resolvePortfolioRoute(`${poultryProphetHref}/`), {page:'case-study'});
+  assert.deepEqual(resolvePortfolioRoute('#projects/software'), {page:'projects', section:'software'});
+  assert.deepEqual(resolvePortfolioRoute('#projects/software/other-project'), {page:'not-found'});
 });
 
 test('malformed and incomplete project links return a recoverable missing-project route', () => {

@@ -125,7 +125,7 @@ export function CuriosityOrbit({motionEnabled = true}: {motionEnabled?: boolean}
     setInspection(null);
   }
 
-  return <figure className="hero-art" ref={figureRef} aria-label="Curiosity and technical skills" onKeyDown={event => {
+  return <figure className="hero-art curiosity-orbit" ref={figureRef} aria-label="Curiosity and technical skills" onKeyDown={event => {
     if (event.key === 'Escape' && inspection) {
       event.preventDefault();
       event.stopPropagation();

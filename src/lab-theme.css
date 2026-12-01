@@ -1,0 +1,14 @@
+:root {
+  --lab-canvas: #0b1420;
+  --lab-grid: #49657b50;
+  --lab-wire: #8195a9;
+  --lab-control-border: #7485a0;
+  --lab-active: var(--portfolio-accent);
+  --lab-backup: #efc58d;
+  --lab-transit: #91decf;
+  --lab-neutral-status: #c1b7bd;
+  --lab-danger: #ffa8ac;
+  --lab-danger-surface: #482730;
+  --lab-warning: #ffdb9b;
+  --lab-warning-surface: #443526;
+}
