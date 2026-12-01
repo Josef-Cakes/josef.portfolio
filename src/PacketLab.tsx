@@ -349,7 +349,13 @@ export function PacketLabDetail({lab, nextLab, mainRef}: {lab: PacketLab; nextLa
 
   return <main className="detail-page pl-lab-page" ref={mainRef} tabIndex={-1}><div className="container">
     <a className="back" href="#projects"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>All projects</a>
-    <div className="detail-heading"><div><div className="eyebrow"><span className="dot"/> PACKET TRACER LAB / DAY {lab.day} · JEREMY’S IT LAB</div><h1>{lab.title}<span className="period">.</span></h1></div></div>
+    <header className="detail-heading pl-lab-heading">
+      <div className="pl-lab-meta">
+        <span className="pl-lab-topic">{lab.category}</span>
+        <span>Packet Tracer · Day {lab.day} · Jeremy’s IT Lab</span>
+      </div>
+      <h1>{lab.title}<span className="period">.</span></h1>
+    </header>
     <PacketLabExplorer key={lab.id} lab={lab} onJumpToRing={hasRingExample ? jumpToRing : undefined}/>
     {hasRingExample && <details ref={ringRef} className="ospf-ring-example">
       <summary ref={ringSummaryRef} className="ospf-ring-summary">
@@ -358,6 +364,11 @@ export function PacketLabDetail({lab, nextLab, mainRef}: {lab: PacketLab; nextLa
       </summary>
       <OspfTopology embedded/>
     </details>}
-    <div className="next-project"><div><span>KEEP EXPLORING</span><h2>Another lab, another idea.</h2></div><a href={labHref(nextLab.id)} aria-label={`Next lab: ${nextLab.title}`}>Next lab <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+    <nav className="pl-lab-pagination" aria-label="Lab navigation">
+      <a href={labHref(nextLab.id)} aria-label={`Next lab: ${nextLab.title}`}>
+        <span><small>Next lab · Day {nextLab.day}</small><strong>{nextLab.title}</strong></span>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </nav>
   </div></main>;
 }

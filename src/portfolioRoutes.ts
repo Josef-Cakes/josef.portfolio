@@ -1,6 +1,6 @@
 export type PortfolioRoute =
   | {page: 'home'; section: 'top' | 'about' | 'contact' | 'background'}
-  | {page: 'projects'}
+  | {page: 'projects'; section?: 'networking' | 'software'}
   | {page: 'lab' | 'example'; id: string}
   | {page: 'not-found'};
 
@@ -9,6 +9,8 @@ export function resolvePortfolioRoute(hash: string): PortfolioRoute {
   if (!path || path === 'top') return {page: 'home', section: 'top'};
   if (path === 'about' || path === 'contact' || path === 'background') return {page: 'home', section: path};
   if (path === 'projects' || path === 'projects/') return {page: 'projects'};
+  if (path === 'projects/networking' || path === 'projects/networking/') return {page: 'projects', section: 'networking'};
+  if (path === 'projects/software' || path === 'projects/software/') return {page: 'projects', section: 'software'};
   if (path.startsWith('projects/')) {
     const match = path.match(/^projects\/(labs|examples)\/([^/]+)\/?$/);
     if (!match) return {page: 'not-found'};

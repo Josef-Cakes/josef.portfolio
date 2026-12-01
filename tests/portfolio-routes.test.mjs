@@ -13,6 +13,8 @@ test('home sections and the project collection have distinct shareable routes', 
   assert.deepEqual(resolvePortfolioRoute('#about'), {page:'home', section:'about'});
   assert.deepEqual(resolvePortfolioRoute('#contact'), {page:'home', section:'contact'});
   assert.deepEqual(resolvePortfolioRoute('#projects'), {page:'projects'});
+  assert.deepEqual(resolvePortfolioRoute('#projects/networking'), {page:'projects', section:'networking'});
+  assert.deepEqual(resolvePortfolioRoute('#projects/software/'), {page:'projects', section:'software'});
 });
 
 test('lab and example links resolve after a refresh, including encoded identifiers', () => {

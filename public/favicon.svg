@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Josef Cajes</title>
+  <rect x="1" y="1" width="30" height="30" rx="7" fill="#214d39" stroke="#a7bb91" stroke-width="2"/>
+  <path fill="#f7f8f3" d="m16 5 4.5 4.5L16 14l-4.5-4.5Zm0 13 4.5 4.5L16 27l-4.5-4.5Z"/>
+  <path fill="#d0ba78" d="M5 16l4.5-4.5L14 16l-4.5 4.5Z"/>
+  <path fill="#a7bb91" d="m18 16 4.5-4.5L27 16l-4.5 4.5Z"/>
+</svg>

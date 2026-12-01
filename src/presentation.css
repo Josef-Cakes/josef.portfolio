@@ -34,19 +34,12 @@ button,[role=button]{-webkit-user-select:none;user-select:none}
 .persona-label{max-width:100%;color:#31573f;font-size:clamp(11px,3.1cqw,14px);font-weight:700;line-height:1.2;text-align:center;text-wrap:balance}
 .persona-skill{place-items:center;width:clamp(21px,7.4cqw,29px);aspect-ratio:1;border:1px solid #b9ceb7;border-radius:50%;background:#f8faf5;pointer-events:auto}
 .persona-skill img{display:block;width:70%;height:70%;object-fit:contain}
-a.persona-skill::before{content:'';position:absolute;inset:-3px;border-radius:50%}
-a.persona-skill:focus-visible{outline:2px solid #8e702c;outline-offset:2px}
-.persona-motion{position:absolute;right:6px;bottom:6px;display:none;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;color:#345a43;background:transparent;cursor:pointer}
-.persona-motion svg{width:28px;height:28px;padding:4px;background:#f2f7ee;border:1px solid #a9c4ab;border-radius:50%}
-.persona-motion:focus-visible{outline:2px solid #8e702c;outline-offset:-2px}
-@media(hover:hover) and (pointer:fine){.persona-motion:hover svg{background:#fff}}
 @media(prefers-reduced-motion:no-preference){
-  .persona-motion{display:grid}
   .persona-map{--persona-orbit-duration:38s}
   .persona-field{animation:persona-orbit var(--persona-orbit-duration) linear infinite paused}
   .persona-upright{animation:persona-counterturn var(--persona-orbit-duration) linear infinite paused}
   .persona-core-symbol{animation:persona-symbol-spin 18s linear infinite paused}
-  .persona-map[data-orbit-running=true]:not(:focus-within) :is(.persona-field,.persona-upright,.persona-core-symbol){animation-play-state:running}
+  .persona-map[data-orbit-running=true] :is(.persona-field,.persona-upright,.persona-core-symbol){animation-play-state:running}
 }
 @keyframes persona-orbit{to{transform:rotate(1turn)}}
 @keyframes persona-counterturn{to{transform:rotate(-1turn)}}
@@ -102,7 +95,6 @@ a.persona-skill:focus-visible{outline:2px solid #8e702c;outline-offset:2px}
 .qualification-profile img{display:block;object-fit:contain}
 .qualification-level{display:grid;place-items:center;width:52px;height:52px;border:1px solid #cbdcce;border-radius:5px;background:#e9f1e7;color:#285b40;font:700 14px Manrope,Arial,sans-serif}
 .education-skills{margin-top:20px}
-.education-skills h5{margin:0 0 8px;color:#285b40;font-size:13px}
 .education-skills dl{display:grid;gap:8px;margin:0}
 .education-skills dt{color:#405f4c;font-size:13px;font-weight:700;line-height:1.5}
 .education-skills dd{margin:2px 0 0;color:#536b5b;font-size:14px;line-height:1.6}

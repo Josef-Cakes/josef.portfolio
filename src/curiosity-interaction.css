@@ -1,0 +1,104 @@
+.hero-art button.persona-skill {
+  color: #225039;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.hero-art button.persona-skill::before {
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  content: '';
+}
+
+.hero-art button.persona-skill[aria-pressed='true'] {
+  border-color: #357550;
+  background: #e0edde;
+  box-shadow: 0 0 0 2px #d1e2ce;
+}
+
+.persona-caption {
+  position: relative;
+  margin-block-start: 14px;
+  border: 1px solid #bfd3c0;
+  border-radius: 10px;
+  background: #f5f8ef;
+  color: #31573f;
+}
+
+.persona-detail {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-content: start;
+  gap: 3px;
+  min-height: 98px;
+  padding: 11px 14px 7px;
+}
+
+.persona-detail strong {
+  font: 750 15px/1.3 Manrope, sans-serif;
+}
+
+.persona-detail p {
+  margin: 0;
+  font: 500 13px/1.44 'DM Sans', sans-serif;
+}
+
+.persona-project-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  color: inherit;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.persona-project-link img {
+  width: 12px;
+  height: 12px;
+  object-fit: contain;
+}
+
+.persona-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 8px 7px;
+}
+
+.persona-shortcuts button {
+  min-height: 44px;
+  padding: 5px 6px;
+  border: 1px solid #c7dbc6;
+  border-radius: 5px;
+  background: transparent;
+  color: #28543b;
+  cursor: pointer;
+  font: 700 12px/1.15 'DM Sans', sans-serif;
+  touch-action: manipulation;
+}
+
+.persona-shortcuts button[aria-pressed='true'] {
+  border-color: #bfdbc1;
+  background: #e1eee0;
+}
+
+@container (max-width: 275px) {
+  .persona-shortcuts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .persona-shortcuts button { grid-column: span 2; }
+  .persona-shortcuts button:nth-child(n + 4) { grid-column: span 3; }
+}
+
+.hero-art button.persona-skill:focus-visible,
+.persona-shortcuts button:focus-visible,
+.persona-project-link:focus-visible {
+  outline: 2px solid #825c26;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hero-art button.persona-skill:hover { border-color: #5c8b68; }
+  .persona-shortcuts button:hover { background: #e1eee0; }
+}

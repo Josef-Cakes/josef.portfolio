@@ -14,6 +14,7 @@ import './style.css';
 import './interactions.css';
 import './presentation.css';
 import './projects-page.css';
+import './portfolio-design.css';
 
 type Lab = typeof labs[number];
 
@@ -117,19 +118,36 @@ function LabCard({lab}: {lab: Lab}) {
   </a>;
 }
 
-function SoftwareProject({label, title, summary, details, stack}: {
+const capstone = {
+  label: 'Lead developer · Academic capstone',
+  title: 'Poultry Prophet',
+  summary: 'I led a five-member team building a mobile system to monitor gamefowl batches and review selection decisions.',
+  details: 'The mobile app queues supported field updates offline and syncs them when connectivity returns. I packaged the Spring Boot API with Docker.',
+  stack: ['Next.js', 'React', 'TypeScript', 'Java / Spring Boot', 'Supabase / PostgreSQL', 'Docker'],
+};
+
+function CapstoneFlow() {
+  return <ol className="capstone-flow" aria-label="Poultry Prophet architecture" role="list">
+    <li><strong>Mobile app</strong><small>Next.js PWA</small></li>
+    <li><strong>API</strong><small>Spring Boot</small></li>
+    <li><strong>Database</strong><small>PostgreSQL</small></li>
+  </ol>;
+}
+
+function SoftwareProject({label, title, summary, details, stack, capstoneProject = false}: {
   label: string;
   title: string;
   summary: string;
   details: string;
-  stack: string;
+  stack: string[];
+  capstoneProject?: boolean;
 }) {
   const id = useId();
   const [expanded, setExpanded] = useState(false);
   const titleId = `${id}-title`;
   const detailsId = `${id}-details`;
 
-  return <article aria-labelledby={titleId}>
+  return <article className={capstoneProject ? 'software-capstone' : undefined} aria-labelledby={titleId}>
     <span>{label}</span>
     <h3 id={titleId}>{title}</h3>
     <p>{summary}</p>
@@ -137,9 +155,10 @@ function SoftwareProject({label, title, summary, details, stack}: {
       aria-label={`Details & tech stack for ${title}`} onClick={() => setExpanded(open => !open)}>
       Details &amp; tech stack <Icon name="chevron" size={17}/>
     </button>
-    <div className="software-project-details" id={detailsId}>
+    <div className="software-project-details" id={detailsId} hidden={!expanded}>
       <p>{details}</p>
-      <small>{stack}</small>
+      {capstoneProject && <CapstoneFlow/>}
+      <ul className="project-stack" aria-label="Technology stack" role="list">{stack.map(tool => <li key={tool}>{tool}</li>)}</ul>
     </div>
   </article>;
 }
@@ -148,28 +167,28 @@ function ProjectsPage({mainRef, examplesOpen, onExamplesChange}: {mainRef: RefOb
   return <main id="projects" className="projects-page" ref={mainRef} tabIndex={-1}>
     <div className="container">
       <div className="projects-intro">
-        <a className="back" href="#top"><Icon name="back" size={17}/> Home</a>
         <h1>Projects &amp; labs<span className="period">.</span></h1>
-        <p>Explore interactive networking labs and selected software projects.</p>
+        <p>Follow a packet through a network or explore how I built an offline-capable mobile app.</p>
+        <nav className="project-jump" aria-label="Project sections">
+          <a href="#projects/networking">Networking labs <Icon name="chevron" size={16}/></a>
+          <a href="#projects/software">Software projects <Icon name="chevron" size={16}/></a>
+        </nav>
       </div>
-      <section className="project-collection" aria-labelledby="networking-labs-title">
+      <section className="project-collection" id="projects/networking" tabIndex={-1} aria-labelledby="networking-labs-title">
         <div className="section-top"><div><h2 id="networking-labs-title">Networking labs<span className="period">.</span></h2></div><p>Five interactive walkthroughs based on saved Packet Tracer labs.</p></div>
         <div className="packet-lab-grid">{packetLabs.map((lab,index) => <PacketLabCard key={lab.id} lab={lab} featured={index===0}/>)}</div>
       </section>
-      <section className="other-work" aria-labelledby="other-projects-title"><div className="other-work-heading"><h2 id="other-projects-title">More projects<span className="period">.</span></h2><p>A few things I’ve built and worked on.</p></div>
+      <section className="other-work" id="projects/software" tabIndex={-1} aria-labelledby="other-projects-title"><div className="other-work-heading"><h2 id="other-projects-title">Software projects<span className="period">.</span></h2></div>
         <div className="real-grid">
-          <SoftwareProject label="PERSONAL PROJECT" title="Noteworking"
+          <SoftwareProject {...capstone} capstoneProject/>
+          <SoftwareProject label="Personal project" title="Noteworking"
             summary="A desktop prototype for documenting networking labs."
             details="Records lab objectives, commands, verification results, and troubleshooting notes."
-            stack="Python · CustomTkinter · JSON"/>
-          <SoftwareProject label="INDIVIDUAL ACADEMIC PROJECT" title="Systems Integration and Architecture"
+            stack={['Python', 'CustomTkinter', 'JSON']}/>
+          <SoftwareProject label="Individual academic project" title="Systems Integration and Architecture"
             summary="Connected a web frontend, REST API, and PostgreSQL database."
             details="Packaged with Docker and added access controls, audit logging, and a health check."
-            stack="Web · REST API · PostgreSQL · Docker"/>
-          <SoftwareProject label="LEAD DEVELOPER · ACADEMIC CAPSTONE" title="Poultry Prophet"
-            summary="I led a five-member team building a system for gamefowl batch monitoring and selection review."
-            details="The mobile progressive web app (PWA) queues supported field updates offline and syncs them when connectivity returns. I used Docker to package the Spring Boot API."
-            stack="Next.js · React · TypeScript · Java (Spring Boot) · Supabase (PostgreSQL) · Docker"/>
+            stack={['Web frontend', 'REST API', 'PostgreSQL', 'Docker']}/>
         </div>
       </section>
       <details className="example-labs" open={examplesOpen} onToggle={event => onExamplesChange(event.currentTarget.open)}>
@@ -181,28 +200,39 @@ function ProjectsPage({mainRef, examplesOpen, onExamplesChange}: {mainRef: RefOb
   </main>;
 }
 
-function Landing({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
+function Landing({mainRef, motionEnabled}: {mainRef: RefObject<HTMLElement|null>; motionEnabled: boolean}) {
   return <main id="top" ref={mainRef} tabIndex={-1}>
     <section className="hero container">
       <div className="hero-copy">
-        <h1>Hi, I’m Josef.<span className="hero-break"><em>Let’s connect.</em></span></h1>
+        <h1>Hi, I’m Josef.<span className="hero-break"><em>Networking &amp;<br className="hero-line-break"/> infrastructure.</em></span></h1>
         <p>I am a BSIT student from Cebu Institute of Technology–University, focused on networking, infrastructure, and IT support.</p>
         <div className="hero-actions"><a className="button dark" href="#projects">Explore my work <Icon name="arrow" size={18}/></a><a className="text-link" href="#contact">Get in touch</a></div>
       </div>
-      <CuriosityOrbit/>
+      <CuriosityOrbit motionEnabled={motionEnabled}/>
     </section>
     <section className="projects-section home-work" aria-labelledby="selected-work-title">
       <div className="container">
-        <div className="section-top home-work-heading"><div><h2 id="selected-work-title">Selected work<span className="period">.</span></h2><p>Interactive labs from my networking studies.</p></div><a className="collection-link" href="#projects">View all projects <Icon name="arrow" size={18}/></a></div>
-        <div className="packet-lab-grid home-labs">{packetLabs.slice(0,2).map(lab => <PacketLabCard key={lab.id} lab={lab}/>)}</div>
+        <div className="section-top home-work-heading"><h2 id="selected-work-title">Selected work<span className="period">.</span></h2><a className="collection-link" href="#projects">All projects <Icon name="arrow" size={18}/></a></div>
+        <div className="home-showcase">
+          <PacketLabCard lab={packetLabs[1]} featured/>
+          <a className="capstone-preview" href="#projects/software">
+            <div>
+              <span className="project-role">{capstone.label}</span>
+              <h3>{capstone.title}</h3>
+              <p>{capstone.summary}</p>
+            </div>
+            <CapstoneFlow/>
+            <span className="capstone-action">Explore the capstone <Icon name="arrow" size={18}/></span>
+          </a>
+        </div>
       </div>
     </section>
     <section className="about container" id="about" tabIndex={-1} aria-labelledby="about-title">
       <div className="about-left">
         <span className="eyebrow">ABOUT ME</span>
-        <h2 id="about-title">Networking, infrastructure &amp; IT support<span className="period">.</span></h2>
-        <p>I’m Josef Cajes, a BSIT student at Cebu Institute of Technology–University. My five interactive Packet Tracer labs show how networks route traffic, handle outages, and filter access.</p>
-        <a className="collection-link" href="#projects">Explore my networking labs <Icon name="arrow" size={18}/></a>
+        <h2 id="about-title">Hands-on IT experience<span className="period">.</span></h2>
+        <p>I’ve maintained computer labs, built network simulations in Packet Tracer, and led a capstone team. In my labs, I trace what happens when a link fails, a gateway goes offline, or an access rule blocks traffic.</p>
+        <a className="collection-link" href="#background">Education and training <Icon name="arrow" size={18}/></a>
       </div>
       <article className="about-experience" aria-labelledby="about-experience-title">
         <span className="eyebrow">PRACTICAL EXPERIENCE</span>
@@ -220,8 +250,8 @@ function Landing({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
               <img src={citUniversitySeal} width={52} height={52} alt="" decoding="async"/>
               <p><strong>BS Information Technology</strong><br/>Cebu Institute of Technology–University<br/>Expected June 2027</p>
             </div>
-            <section className="education-skills" aria-labelledby="education-skills-title">
-              <h5 id="education-skills-title">Technical skills</h5>
+            <details className="education-skills">
+              <summary>Technical skills <Icon name="chevron" size={16}/></summary>
               <dl>
                 <div><dt>Software development</dt><dd>Python, Java, Spring Boot, React, Next.js, TypeScript, Node.js, Git</dd></div>
                 <div><dt>Databases</dt><dd>PostgreSQL, Supabase, MySQL</dd></div>
@@ -229,7 +259,7 @@ function Landing({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
                 <div><dt>Networking &amp; security</dt><dd>IPv4 and subnetting, VLANs, routing and switching, Cisco IOS, Packet Tracer, Wireshark, Nmap, information security</dd></div>
                 <div><dt>Research &amp; learning</dt><dd>Academic and technical research · Google Search, ChatGPT, Claude</dd></div>
               </dl>
-            </section>
+            </details>
           </article>
           <article>
             <h4>Credentials &amp; study</h4>
@@ -256,7 +286,7 @@ function Landing({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
         </div>
       </section>
     </section>
-    <section className="contact" id="contact" tabIndex={-1}><div className="container contact-inner"><div><h2>Let’s build something<br/><em>connected.</em></h2></div><div className="contact-side"><p>Seeking an IT internship in networking, infrastructure, or support.</p><a className="contact-placeholder" href="mailto:josefcajes777@gmail.com">josefcajes777@gmail.com <Icon name="up" size={18}/></a><a className="contact-placeholder linkedin-link" href="https://www.linkedin.com/in/cajes-josef" target="_blank" rel="noreferrer">LinkedIn profile <Icon name="up" size={18}/></a></div></div></section>
+    <section className="contact" id="contact" tabIndex={-1} aria-labelledby="contact-title"><div className="container contact-inner"><div><h2 id="contact-title">Open to IT<br/><em>internships.</em></h2></div><div className="contact-side"><p>I’m looking for opportunities in networking, infrastructure, or IT support.</p><a className="contact-placeholder" href="mailto:josefcajes777@gmail.com">josefcajes777@gmail.com <Icon name="up" size={18}/></a><a className="contact-placeholder linkedin-link" href="https://www.linkedin.com/in/cajes-josef" target="_blank" rel="noreferrer">LinkedIn profile <Icon name="up" size={18}/></a></div></div></section>
   </main>;
 }
 
@@ -272,7 +302,7 @@ function ExampleDetail({lab, nextLab, mainRef}: {lab: Lab; nextLab: Lab; mainRef
       {lab.diagram !== 'ospf' && <div className="detail-goal"><span>THE GOAL</span><p>{lab.goal}</p></div>}
       {lab.diagram==='ospf'?<OspfTopology key={lab.id}/>:<InteractiveRoute key={lab.id} lab={lab}/>}
       <div className="story-grid"><div className="story-intro"><span className="eyebrow">THE WALKTHROUGH</span><h2>{lab.diagram==='ospf'?<>From diagram<br/>to understanding</>:<>From problem<br/>to approach</>}<span className="period">.</span></h2><p>A concise look at the thinking behind the example.</p></div><div className="story-content"><article><span>01 / PROBLEM</span><h3>What needed attention</h3><p>{lab.problem}</p></article><article><span>02 / SOLUTION</span><h3>The approach</h3><p>{lab.solution}</p></article><article><span>{lab.diagram==='ospf'?'03 / REFERENCE':'03 / EXAMPLE'}</span><h3>{lab.diagram==='ospf'?'What the diagram shows':'Example outcome'}</h3><p>{lab.result}</p></article><div className="takeaway"><span><Icon name="check" size={17}/> KEY TAKEAWAY</span><p>{lab.takeaway}</p></div><details><summary>Technical details <span>+</span></summary><p>{lab.details}</p></details></div></div>
-      <div className="next-project"><div><span>KEEP EXPLORING</span><h2>Another lab, another idea.</h2></div><a href={exampleHref(nextLab.id)} aria-label={`Next project: ${nextLab.shortTitle}`}>Next project <Icon name="arrow"/></a></div>
+      <div className="next-project"><div><span>Next example</span><h2>{nextLab.shortTitle}</h2></div><a href={exampleHref(nextLab.id)} aria-label={`Open ${nextLab.shortTitle}`}>Open example <Icon name="arrow"/></a></div>
     </div>
   </main>;
 }
@@ -281,9 +311,15 @@ function MissingProject({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
   return <main className="projects-page missing-project" ref={mainRef} tabIndex={-1}><div className="container"><h1>Project not found<span className="period">.</span></h1><p>That project link may have changed.</p><a className="collection-link" href="#projects">View all projects <Icon name="arrow" size={18}/></a></div></main>;
 }
 
+function pageSection(route: PortfolioRoute) {
+  if (route.page === 'home' && route.section !== 'top') return route.section;
+  if (route.page === 'projects' && route.section) return `projects/${route.section}`;
+}
+
 function App(){
   const [navigation, setNavigation] = useState(() => ({hash:window.location.hash, entryId:typeof window.history.state?.portfolioEntry === 'string' ? window.history.state.portfolioEntry as string : `portfolio-${Date.now()}-${Math.random().toString(36).slice(2)}`, restorePosition:typeof window.history.state?.portfolioScroll === 'number' ? window.history.state.portfolioScroll as number : undefined}));
   const [examplesOpen, setExamplesOpen] = useState(() => window.history.state?.portfolioExamplesOpen === true);
+  const [motionEnabled, setMotionEnabled] = useState(true);
   const examplesOpenRef = useRef(examplesOpen);
   const hash = navigation.hash;
   const route = useMemo(() => resolvePortfolioRoute(hash), [hash]);
@@ -342,8 +378,8 @@ function App(){
     };
     const navigate = (nextHash: string) => {
       if (nextHash === activeHash.current) {
-        const sameRoute = resolvePortfolioRoute(nextHash);
-        if (sameRoute.page === 'home' && sameRoute.section !== 'top') document.getElementById(sameRoute.section)?.scrollIntoView({block:'start', behavior:'instant'});
+        const targetSection = pageSection(resolvePortfolioRoute(nextHash));
+        if (targetSection) document.getElementById(targetSection)?.scrollIntoView({block:'start', behavior:'instant'});
         else {mainRef.current?.focus({preventScroll:true}); window.scrollTo({top:0, behavior:'instant'});}
         return;
       }
@@ -352,7 +388,7 @@ function App(){
       saveViewToHistory();
       const previous = resolvePortfolioRoute(activeHash.current);
       const next = resolvePortfolioRoute(nextHash);
-      const returningToProjects = next.page === 'projects' && (previous.page === 'lab' || previous.page === 'example');
+      const returningToProjects = next.page === 'projects' && !next.section && (previous.page === 'lab' || previous.page === 'example');
       const restorePosition = returningToProjects && lastProjectsEntry.current ? scrollPositions.current.get(lastProjectsEntry.current) : undefined;
       const restoreFocus = returningToProjects && lastProjectsEntry.current ? focusTargets.current.get(lastProjectsEntry.current) : undefined;
       const entryId = nextEntryId();
@@ -426,13 +462,14 @@ function App(){
   useEffect(() => {
     document.title = missing ? 'Project not found — Josef Cajes' : selectedLab ? `${selectedLab.title} — Josef Cajes` : selectedExample ? `${selectedExample.shortTitle} — Josef Cajes` : route.page === 'projects' ? 'Projects & labs — Josef Cajes' : 'Josef Cajes — Networking & Infrastructure';
     const savedPosition = navigation.restorePosition;
+    const sectionId = pageSection(route);
     if (savedPosition !== undefined) {
       const focusHref = focusTargets.current.get(navigation.entryId);
       const focusTarget = focusHref ? Array.from(mainRef.current?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? []).find(link => link.getAttribute('href') === focusHref) : undefined;
       (focusTarget ?? mainRef.current)?.focus({preventScroll:true});
       window.scrollTo({top:savedPosition, behavior:'instant'});
-    } else if (route.page === 'home' && route.section !== 'top') {
-      const section = document.getElementById(route.section);
+    } else if (sectionId) {
+      const section = document.getElementById(sectionId);
       section?.focus({preventScroll:true});
       section?.scrollIntoView({block:'start', behavior:'instant'});
     } else {
@@ -446,14 +483,31 @@ function App(){
   else if (selectedLab) page = <PacketLabDetail key={selectedLab.id} lab={selectedLab} nextLab={packetLabs[(packetLabs.findIndex(lab => lab.id === selectedLab.id)+1)%packetLabs.length]} mainRef={mainRef}/>;
   else if (selectedExample) page = <ExampleDetail key={selectedExample.id} lab={selectedExample} nextLab={labs[(labs.findIndex(lab => lab.id === selectedExample.id)+1)%labs.length]} mainRef={mainRef}/>;
   else if (route.page === 'projects') page = <ProjectsPage mainRef={mainRef} examplesOpen={examplesOpen} onExamplesChange={open => {examplesOpenRef.current = open; setExamplesOpen(open); saveViewRef.current();}}/>;
-  else page = <Landing mainRef={mainRef}/>;
+  else page = <Landing mainRef={mainRef} motionEnabled={motionEnabled}/>;
 
   const backToTop = () => {
     if (route.page === 'home' && route.section !== 'top') navigateRef.current('#top');
     else {mainRef.current?.focus({preventScroll:true}); window.scrollTo({top:0,behavior:'instant'});}
   };
 
-  return <><Header route={route}/>{page}<footer><div className="container footer-inner"><span>JOSEF CAJES / PORTFOLIO</span><span>LAB WALKTHROUGHS ARE SIMULATED</span><a className="footer-credits" href="/skill-icon-credits.txt">ICON CREDITS</a><button type="button" className="footer-top" onClick={backToTop}>BACK TO TOP <Icon name="arrow" size={14}/></button></div></footer></>;
+  return <>
+    <button type="button" className="skip-content" onClick={() => mainRef.current?.focus()}>Skip to content</button>
+    <Header route={route}/>
+    {page}
+    <footer>
+      <div className="container footer-inner">
+        <div className="footer-identity"><strong>Josef Cajes</strong><span>Lab walkthroughs are simulated.</span></div>
+        <div className="footer-actions">
+          <a className="footer-credits" href="/skill-icon-credits.txt">Icon credits</a>
+          <details className="footer-motion">
+            <summary>Motion settings</summary>
+            <label><input type="checkbox" checked={!motionEnabled} onChange={event => setMotionEnabled(!event.currentTarget.checked)}/> Keep the orbit still</label>
+          </details>
+          <button type="button" className="footer-top" onClick={backToTop}>Back to top <Icon name="arrow" size={14}/></button>
+        </div>
+      </div>
+    </footer>
+  </>;
 }
 
 createRoot(document.getElementById('root')!).render(<App/>);
