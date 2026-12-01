@@ -70,8 +70,7 @@ function TopologyGraph({lab, mobile = false, preview = false, selection, stepInd
   const activate = (event: KeyboardEvent<SVGGElement>, value: Selection) => {
     if (event.key === 'Enter' || event.key === ' ') {event.preventDefault(); onSelect?.(value);}
   };
-  const layoutClass = mobile ? ' pl-graph-mobile' : preview ? '' : ' pl-graph-desktop';
-  return <svg className={`pl-graph${preview ? ' pl-graph-preview' : ''}${layoutClass}${vlans ? ' pl-graph-vlans' : ''}`} viewBox={mobile ? '0 0 620 780' : vlans ? '0 0 1000 540' : '0 0 1000 520'} role={preview ? undefined : 'group'} aria-hidden={preview || undefined} aria-label={preview ? undefined : `Interactive ${lab.title} topology. Select a device or connection.`}>
+  return <svg className={`pl-graph ${preview ? 'pl-graph-preview' : mobile ? 'pl-graph-mobile' : 'pl-graph-desktop'}${vlans ? ' pl-graph-vlans' : ''}`} viewBox={mobile ? '0 0 620 780' : vlans ? '0 0 1000 540' : '0 0 1000 520'} role={preview ? undefined : 'group'} aria-hidden={preview || undefined} aria-label={preview ? undefined : `Interactive ${lab.title} topology. Select a device or connection.`}>
     {lab.links.map(link => {
       const from = points.get(link.from)!; const to = points.get(link.to)!;
       const cut = ospf?.disabledLinks.has(link.id);
@@ -292,22 +291,6 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
   </section>;
 }
 
-function FullLabTopology({lab}: {lab: PacketLab}) {
-  const vlans = lab.id === 'multilayer-vlans'
-    ? getAccessVlans(lab.devices.map(device => ({...device, label:device.id})), lab.links)
-    : undefined;
-  return <details className="pl-topology-overview">
-    <summary>View full topology <span aria-hidden="true">+</span></summary>
-    <figure>
-      <div className="pl-topology-image" role="img" aria-label={`${lab.title} topology with ${lab.devices.length} devices and ${lab.links.length} cable connections.`}>
-        <TopologyGraph lab={lab} preview vlans={vlans}/>
-        <TopologyGraph lab={lab} preview mobile vlans={vlans}/>
-      </div>
-      <figcaption>Recreated from the saved Packet Tracer lab.<small>Jeremy’s IT Lab · CCNA 200-301 · Day {lab.day}</small></figcaption>
-    </figure>
-  </details>;
-}
-
 export function PacketLabDetail({lab, nextLab, mainRef}: {lab: PacketLab; nextLab: PacketLab; mainRef: RefObject<HTMLElement|null>}) {
   const ringRef = useRef<HTMLDetailsElement>(null);
   const ringSummaryRef = useRef<HTMLElement>(null);
@@ -323,8 +306,7 @@ export function PacketLabDetail({lab, nextLab, mainRef}: {lab: PacketLab; nextLa
 
   return <main className="detail-page pl-lab-page" ref={mainRef} tabIndex={-1}><div className="container">
     <a className="back" href="#projects"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>All projects</a>
-    <div className="detail-heading"><div><div className="eyebrow"><span className="dot"/> PACKET TRACER LAB / DAY {lab.day}</div><h1>{lab.title}<span className="period">.</span></h1></div></div>
-    <FullLabTopology key={lab.id} lab={lab}/>
+    <div className="detail-heading"><div><div className="eyebrow"><span className="dot"/> PACKET TRACER LAB / DAY {lab.day} · JEREMY’S IT LAB</div><h1>{lab.title}<span className="period">.</span></h1></div></div>
     <PacketLabExplorer key={lab.id} lab={lab} onJumpToRing={hasRingExample ? jumpToRing : undefined}/>
     {hasRingExample && <details ref={ringRef} className="ospf-ring-example">
       <summary ref={ringSummaryRef} className="ospf-ring-summary">
