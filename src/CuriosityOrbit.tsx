@@ -1,14 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import bash from './assets/skills/bash.png';
-import bookOpen from './assets/skills/book-open.svg';
 import chatgpt from './assets/skills/chatgpt.png';
 import cisco from './assets/skills/cisco-router.jpg';
 import git from './assets/skills/git.svg';
-import layers from './assets/skills/layers.svg';
 import linux from './assets/skills/linux.png';
 import nextjs from './assets/skills/nextjs.svg';
 import nmap from './assets/skills/nmap.png';
-import box from './assets/skills/package.svg';
 import python from './assets/skills/python.svg';
 import react from './assets/skills/react.svg';
 import supabase from './assets/skills/supabase.svg';
@@ -29,7 +26,7 @@ type Skill = {
   example: string;
   radius: number;
   angle: number;
-  image: string;
+  image?: string;
   project?: {name: string; href: string; image: string};
 };
 
@@ -37,38 +34,38 @@ type Inspection = {skill: Skill; trigger: HTMLButtonElement; reveal: boolean};
 
 // Radii are percentages of the map width. The shared rotation keeps the marks apart.
 const orbitSkills: Skill[] = [
-  {name:'Cisco', radius:48, angle:27, image:cisco,
+  {name:'Cisco', radius:48.2, angle:20.8, image:cisco,
     example:'My Cisco Packet Tracer labs show how VLANs, routing, and failover work.'},
-  {name:'ChatGPT', radius:46, angle:149.5, image:chatgpt,
+  {name:'ChatGPT', radius:44.8, angle:150.5, image:chatgpt,
     example:'I explore ChatGPT for breaking technical topics into smaller research questions.'},
-  {name:'Claude', radius:33.5, angle:-74.5, image:bookOpen,
+  {name:'Claude', radius:41.8, angle:-70.2,
     example:'I explore Claude for organizing notes and comparing explanations while I study.'},
-  {name:'Docker', radius:46.5, angle:-91, image:box,
+  {name:'Docker', radius:45.2, angle:-99.4,
     example:'I packaged Poultry Prophet’s Spring Boot API with Docker.'},
-  {name:'Terraform', radius:39.5, angle:43, image:layers,
+  {name:'Terraform', radius:41.9, angle:44.6,
     example:'I study how to review infrastructure changes as code.',
     project:{name:'Terraform project', href:'https://developer.hashicorp.com/terraform', image:terraform}},
-  {name:'Bash', radius:23, angle:-97, image:bash,
+  {name:'Bash', radius:20.3, angle:-81.5, image:bash,
     example:'I’m learning to turn repeatable Linux commands into small shell scripts.'},
-  {name:'Git', radius:34, angle:-99, image:git,
+  {name:'Git', radius:28.5, angle:-99.1, image:git,
     example:'I use Git to track changes to this portfolio and its interactive labs.'},
-  {name:'Nmap', radius:46, angle:-109, image:nmap,
+  {name:'Nmap', radius:49.6, angle:-118.7, image:nmap,
     example:'I study network discovery and how to read service listings in a lab.'},
-  {name:'Wireshark', radius:48, angle:-74, image:wireshark,
+  {name:'Wireshark', radius:49.5, angle:-51.7, image:wireshark,
     example:'I study packet captures to see how a network exchange unfolds.'},
-  {name:'Vercel', radius:25, angle:47, image:vercel,
+  {name:'Vercel', radius:21.9, angle:49, image:vercel,
     example:'I publish this portfolio on Vercel and check the live site after updates.'},
-  {name:'Supabase', radius:35, angle:21, image:supabase,
+  {name:'Supabase', radius:35.4, angle:16.3, image:supabase,
     example:'Poultry Prophet uses Supabase to store its capstone data in PostgreSQL.'},
-  {name:'TypeScript', radius:46, angle:61, image:typescript,
+  {name:'TypeScript', radius:49.3, angle:67.7, image:typescript,
     example:'This portfolio uses TypeScript to model network devices and lab interactions.'},
-  {name:'Linux', radius:23, angle:143, image:linux,
+  {name:'Linux', radius:22.7, angle:143.7, image:linux,
     example:'I study Ubuntu for system administration and command-line troubleshooting.'},
-  {name:'React', radius:37.5, angle:166, image:react,
+  {name:'React', radius:35.7, angle:166.3, image:react,
     example:'React connects taps and selections to the interactive lab diagrams on this site.'},
-  {name:'Python', radius:45.5, angle:132, image:python,
+  {name:'Python', radius:44.7, angle:132.9, image:python,
     example:'I built Noteworking in Python to record lab commands and verification results.'},
-  {name:'Next.js', radius:49, angle:166, image:nextjs,
+  {name:'Next.js', radius:48.1, angle:164, image:nextjs,
     example:'Next.js is part of the mobile web app I led for Poultry Prophet.'},
 ];
 
@@ -137,19 +134,29 @@ export function CuriosityOrbit({motionEnabled = true}: {motionEnabled?: boolean}
           </li>)}
         </ul>
         <ul className="persona-track persona-skills" role="list" aria-label="Technical skills">
-          {orbitSkills.map(skill => <li key={skill.name} className="persona-point" style={orbitPoint(skill.angle, skill.radius)}>
-            <div className="persona-upright">
-              <button className="persona-skill" type="button"
+          {orbitSkills.map(skill => {
+            const button = <button className={skill.image || skill.project ? 'persona-skill' : 'persona-skill persona-skill-name'} type="button"
                 aria-label={`Show ${skill.name} example`} aria-expanded={selected === skill} aria-controls={detailId}
                 onClick={event => {
                   const trigger = event.currentTarget;
                   const reveal = event.detail > 0;
                   setInspection(current => current?.skill === skill ? null : {skill, trigger, reveal});
                 }}>
-                <img src={skill.image} alt="" draggable={false}/>
-              </button>
-            </div>
-          </li>)}
+                {skill.image ? <img src={skill.image} alt="" draggable={false}/>
+                  : skill.project ? <span className="persona-skill-info" aria-hidden="true">i</span> : skill.name}
+              </button>;
+            return <li key={skill.name} className="persona-point" style={orbitPoint(skill.angle, skill.radius)}>
+              <div className="persona-upright">
+                {skill.project ? <div className="persona-skill-pair">
+                  <a className="persona-skill persona-skill-link" href={skill.project.href} target="_blank" rel="noopener noreferrer"
+                    aria-label={`Open ${skill.project.name} (new tab)`} title={`Open ${skill.project.name} (new tab)`}>
+                    <img src={skill.project.image} alt="" draggable={false}/>
+                  </a>
+                  {button}
+                </div> : button}
+              </div>
+            </li>;
+          })}
         </ul>
       </div>
     </div>

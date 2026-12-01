@@ -1,16 +1,46 @@
-.hero-art button.persona-skill {
+.hero-art .persona-skill {
   color: #225039;
   padding: 0;
   cursor: pointer;
   touch-action: manipulation;
 }
 
-.hero-art button.persona-skill::before {
+.hero-art .persona-skill::before {
   position: absolute;
   inset: -2px;
   border-radius: inherit;
   content: '';
 }
+
+.hero-art .persona-skill-name {
+  width: max-content;
+  min-height: 24px;
+  padding-inline: 4px;
+  aspect-ratio: auto;
+  border-radius: 999px;
+  font: 750 clamp(9px, 2.9cqw, 11px)/1 'DM Sans', Arial, sans-serif;
+  white-space: nowrap;
+}
+
+.persona-skill-pair {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: max-content;
+  align-items: center;
+  gap: 8px;
+  transform: translate(-50%, -50%);
+}
+
+.hero-art .persona-skill-pair .persona-skill {
+  position: relative;
+  inset: auto;
+  transform: none;
+}
+
+.hero-art .persona-skill-link { width: clamp(24px, 7.6cqw, 30px); }
+.persona-skill-info { font: 750 14px/1 Georgia, serif; }
 
 .hero-art button.persona-skill[aria-expanded='true'] {
   border-color: #357550;
@@ -79,7 +109,7 @@
   cursor: pointer;
 }
 
-.hero-art button.persona-skill:focus-visible,
+.hero-art .persona-skill:focus-visible,
 .persona-detail-close:focus-visible,
 .persona-project-link:focus-visible {
   outline: 2px solid #825c26;
@@ -87,6 +117,6 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .hero-art button.persona-skill:hover { border-color: #5c8b68; }
+  .hero-art .persona-skill:hover { border-color: #5c8b68; }
   .persona-detail-close:hover { background: #e1eee0; }
 }
