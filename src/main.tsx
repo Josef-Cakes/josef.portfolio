@@ -25,6 +25,7 @@ function Icon({name, size = 20}: {name: string; size?: number}) {
   if(name==='back') return <svg {...common}><path d="M19 12H5M11 18l-6-6 6-6"/></svg>;
   if(name==='check') return <svg {...common}><path d="m5 12 4 4L19 6"/></svg>;
   if(name==='chevron') return <svg {...common}><path d="m6 9 6 6 6-6"/></svg>;
+  if(name==='copy') return <svg {...common}><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>;
   return <svg {...common}><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 8h18M7 5v3"/></svg>;
 }
 
@@ -118,20 +119,34 @@ function LabCard({lab}: {lab: Lab}) {
   </a>;
 }
 
+const capstoneArchitecture = [
+  {name:'Mobile app', technology:'Next.js PWA', detail:'The mobile app queues supported field updates offline and syncs them when connectivity returns.'},
+  {name:'API', technology:'Spring Boot', detail:'I packaged the Spring Boot API with Docker.'},
+  {name:'Database', technology:'PostgreSQL', detail:'Supabase / PostgreSQL'},
+];
+
 const capstone = {
   label: 'Lead developer · Academic capstone',
   title: 'Poultry Prophet',
   summary: 'I led a five-member team building a mobile system to monitor gamefowl batches and review selection decisions.',
-  details: 'The mobile app queues supported field updates offline and syncs them when connectivity returns. I packaged the Spring Boot API with Docker.',
+  details: `${capstoneArchitecture[0].detail} ${capstoneArchitecture[1].detail}`,
   stack: ['Next.js', 'React', 'TypeScript', 'Java / Spring Boot', 'Supabase / PostgreSQL', 'Docker'],
 };
 
-function CapstoneFlow() {
-  return <ol className="capstone-flow" aria-label="Poultry Prophet architecture" role="list">
-    <li><strong>Mobile app</strong><small>Next.js PWA</small></li>
-    <li><strong>API</strong><small>Spring Boot</small></li>
-    <li><strong>Database</strong><small>PostgreSQL</small></li>
-  </ol>;
+function CapstoneFlow({interactive = false}: {interactive?: boolean}) {
+  const noteId = useId();
+  const [active, setActive] = useState(0);
+  return <div className={interactive ? 'capstone-walkthrough' : undefined}>
+    <ol className="capstone-flow" aria-label="Poultry Prophet architecture" role="list">
+      {capstoneArchitecture.map((stage, index) => {
+        const label = <><strong>{stage.name}</strong><small>{stage.technology}</small></>;
+        return <li key={stage.name}>
+          {interactive ? <button type="button" aria-pressed={active === index} aria-controls={noteId} onClick={() => setActive(index)}>{label}</button> : label}
+        </li>;
+      })}
+    </ol>
+    {interactive && <p className="capstone-stage-note" id={noteId} aria-live="polite">{capstoneArchitecture[active].detail}</p>}
+  </div>;
 }
 
 function SoftwareProject({label, title, summary, details, stack, capstoneProject = false}: {
@@ -163,17 +178,45 @@ function SoftwareProject({label, title, summary, details, stack, capstoneProject
   </article>;
 }
 
+const projectSections = [
+  {id:'projects/networking', title:'Networking labs'},
+  {id:'projects/software', title:'Software projects'},
+];
+
 function ProjectsPage({mainRef, examplesOpen, onExamplesChange}: {mainRef: RefObject<HTMLElement|null>; examplesOpen: boolean; onExamplesChange: (open: boolean) => void}) {
+  const sectionNav = useRef<HTMLElement>(null);
+  const [currentSection, setCurrentSection] = useState<string>();
+
+  useEffect(() => {
+    const sections = [...projectSections].reverse().map(section => document.getElementById(section.id));
+    let frame = 0;
+    const markSection = () => {
+      frame = 0;
+      const marker = (sectionNav.current?.getBoundingClientRect().bottom ?? 0) + 18;
+      setCurrentSection(sections.find(section => section && section.getBoundingClientRect().top <= marker)?.id);
+    };
+    const schedule = () => { if (!frame) frame = window.requestAnimationFrame(markSection); };
+    markSection();
+    window.addEventListener('scroll', schedule, {passive:true});
+    window.addEventListener('resize', schedule);
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
   return <main id="projects" className="projects-page" ref={mainRef} tabIndex={-1}>
     <div className="container">
       <div className="projects-intro">
         <h1>Projects &amp; labs<span className="period">.</span></h1>
         <p>Follow a packet through a network or explore how I built an offline-capable mobile app.</p>
-        <nav className="project-jump" aria-label="Project sections">
-          <a href="#projects/networking">Networking labs <Icon name="chevron" size={16}/></a>
-          <a href="#projects/software">Software projects <Icon name="chevron" size={16}/></a>
-        </nav>
       </div>
+      <nav className="project-jump" ref={sectionNav} aria-label="Project sections">
+        {projectSections.map(section => <a key={section.id} href={`#${section.id}`} aria-current={currentSection === section.id ? 'location' : undefined}>
+          {section.title} <Icon name="chevron" size={16}/>
+        </a>)}
+      </nav>
       <section className="project-collection" id="projects/networking" tabIndex={-1} aria-labelledby="networking-labs-title">
         <div className="section-top"><div><h2 id="networking-labs-title">Networking labs<span className="period">.</span></h2></div><p>Five interactive walkthroughs based on saved Packet Tracer labs.</p></div>
         <div className="packet-lab-grid">{packetLabs.map((lab,index) => <PacketLabCard key={lab.id} lab={lab} featured={index===0}/>)}</div>
@@ -200,6 +243,39 @@ function ProjectsPage({mainRef, examplesOpen, onExamplesChange}: {mainRef: RefOb
   </main>;
 }
 
+const contactEmail = 'josefcajes777@gmail.com';
+
+function ContactLinks() {
+  const [copyStatus, setCopyStatus] = useState('');
+
+  useEffect(() => {
+    if (!copyStatus) return;
+    const clear = window.setTimeout(() => setCopyStatus(''), 3000);
+    return () => window.clearTimeout(clear);
+  }, [copyStatus]);
+
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(contactEmail);
+      setCopyStatus('Email copied');
+    } catch {
+      setCopyStatus('Copy unavailable');
+    }
+  }
+
+  return <div className="contact-side">
+    <p>I’m looking for opportunities in networking, infrastructure, or IT support.</p>
+    <div className="contact-email-row">
+      <a className="contact-placeholder" href={`mailto:${contactEmail}`}>{contactEmail} <Icon name="up" size={18}/></a>
+      <button className="contact-copy" type="button" onClick={copyEmail} aria-label="Copy email address" title="Copy email address">
+        <Icon name={copyStatus === 'Email copied' ? 'check' : 'copy'} size={19}/>
+      </button>
+      <span className="contact-copy-status" role="status">{copyStatus}</span>
+    </div>
+    <a className="contact-placeholder linkedin-link" href="https://www.linkedin.com/in/cajes-josef" target="_blank" rel="noreferrer">LinkedIn profile <Icon name="up" size={18}/></a>
+  </div>;
+}
+
 function Landing({mainRef, motionEnabled}: {mainRef: RefObject<HTMLElement|null>; motionEnabled: boolean}) {
   return <main id="top" ref={mainRef} tabIndex={-1}>
     <section className="hero container">
@@ -215,15 +291,15 @@ function Landing({mainRef, motionEnabled}: {mainRef: RefObject<HTMLElement|null>
         <div className="section-top home-work-heading"><h2 id="selected-work-title">Selected work<span className="period">.</span></h2><a className="collection-link" href="#projects">All projects <Icon name="arrow" size={18}/></a></div>
         <div className="home-showcase">
           <PacketLabCard lab={packetLabs[1]} featured/>
-          <a className="capstone-preview" href="#projects/software">
+          <article className="capstone-preview" aria-labelledby="capstone-preview-title">
             <div>
               <span className="project-role">{capstone.label}</span>
-              <h3>{capstone.title}</h3>
+              <h3 id="capstone-preview-title">{capstone.title}</h3>
               <p>{capstone.summary}</p>
             </div>
-            <CapstoneFlow/>
-            <span className="capstone-action">Explore the capstone <Icon name="arrow" size={18}/></span>
-          </a>
+            <CapstoneFlow interactive/>
+            <a className="capstone-action" href="#projects/software">Explore the capstone <Icon name="arrow" size={18}/></a>
+          </article>
         </div>
       </div>
     </section>
@@ -286,7 +362,7 @@ function Landing({mainRef, motionEnabled}: {mainRef: RefObject<HTMLElement|null>
         </div>
       </section>
     </section>
-    <section className="contact" id="contact" tabIndex={-1} aria-labelledby="contact-title"><div className="container contact-inner"><div><h2 id="contact-title">Open to IT<br/><em>internships.</em></h2></div><div className="contact-side"><p>I’m looking for opportunities in networking, infrastructure, or IT support.</p><a className="contact-placeholder" href="mailto:josefcajes777@gmail.com">josefcajes777@gmail.com <Icon name="up" size={18}/></a><a className="contact-placeholder linkedin-link" href="https://www.linkedin.com/in/cajes-josef" target="_blank" rel="noreferrer">LinkedIn profile <Icon name="up" size={18}/></a></div></div></section>
+    <section className="contact" id="contact" tabIndex={-1} aria-labelledby="contact-title"><div className="container contact-inner"><div><h2 id="contact-title">Open to IT<br/><em>internships.</em></h2></div><ContactLinks/></div></section>
   </main>;
 }
 

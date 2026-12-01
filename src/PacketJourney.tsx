@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { buildPingSegments, describeVlanPlayback, findPhysicalPath, isPingEndpoint, selectPingEndpoint, PACKET_TRANSITION_MS, type JourneyDevice, type JourneyLink, type JourneyPath, type PingEndpoints } from './packetJourney';
 import './packet-journey.css';
 
@@ -93,6 +93,17 @@ export function revealPacketJourney(panel: HTMLElement | null) {
   if (!panel) return;
   const bounds = panel.getBoundingClientRect();
   if (bounds.top < 80 || bounds.bottom > window.innerHeight) panel.scrollIntoView({block:'start', behavior:'instant'});
+}
+
+export function useRevealPacketRun({run, status}: Playback) {
+  const visualRef = useRef<HTMLDivElement>(null);
+  const previousRun = useRef(run);
+  useLayoutEffect(() => {
+    if (previousRun.current === run) return;
+    previousRun.current = run;
+    if (!document.hidden && status === 'playing') revealPacketJourney(visualRef.current);
+  }, [run, status]);
+  return visualRef;
 }
 
 export function PacketEnvelope({journey, points, mobile = false}: {journey: PacketJourney; points: Map<string, Point>; mobile?: boolean}) {

@@ -30,7 +30,7 @@ type Skill = {
   project?: {name: string; href: string; image: string};
 };
 
-type Inspection = {skill: Skill; trigger: HTMLButtonElement; reveal: boolean};
+type Inspection = {skill: Skill; trigger: HTMLButtonElement; focusDetail: boolean};
 
 // Radii are percentages of the map width. The shared rotation keeps the marks apart.
 const orbitSkills: Skill[] = [
@@ -96,9 +96,28 @@ export function CuriosityOrbit({motionEnabled = true}: {motionEnabled?: boolean}
 
   useLayoutEffect(() => {
     const panel = detailRef.current;
-    if (inspection?.reveal && panel && panel.getBoundingClientRect().bottom > window.innerHeight) {
+    if (!inspection || !panel) return;
+
+    const {top, bottom} = panel.getBoundingClientRect();
+    if (top < 0 || bottom > window.innerHeight) {
       panel.scrollIntoView({block:'nearest', behavior:'instant'});
     }
+    if (inspection.focusDetail) panel.focus({preventScroll:true});
+  }, [inspection]);
+
+  useEffect(() => {
+    const figure = figureRef.current;
+    if (!inspection || !figure) return;
+
+    const dismissOutside = (event: Event) => {
+      if (event.target instanceof Node && !figure.contains(event.target)) setInspection(null);
+    };
+    document.addEventListener('pointerdown', dismissOutside);
+    document.addEventListener('focusin', dismissOutside);
+    return () => {
+      document.removeEventListener('pointerdown', dismissOutside);
+      document.removeEventListener('focusin', dismissOutside);
+    };
   }, [inspection]);
 
   function closeExample() {
@@ -108,6 +127,7 @@ export function CuriosityOrbit({motionEnabled = true}: {motionEnabled?: boolean}
 
   return <figure className="hero-art" ref={figureRef} aria-label="Curiosity and technical skills" onKeyDown={event => {
     if (event.key === 'Escape' && inspection) {
+      event.preventDefault();
       event.stopPropagation();
       closeExample();
     }
@@ -137,10 +157,11 @@ export function CuriosityOrbit({motionEnabled = true}: {motionEnabled?: boolean}
           {orbitSkills.map(skill => {
             const button = <button className={skill.image || skill.project ? 'persona-skill' : 'persona-skill persona-skill-name'} type="button"
                 aria-label={`Show ${skill.name} example`} aria-expanded={selected === skill} aria-controls={detailId}
+                title={`${skill.name} example`}
                 onClick={event => {
                   const trigger = event.currentTarget;
-                  const reveal = event.detail > 0;
-                  setInspection(current => current?.skill === skill ? null : {skill, trigger, reveal});
+                  const focusDetail = event.detail === 0;
+                  setInspection(current => current?.skill === skill ? null : {skill, trigger, focusDetail});
                 }}>
                 {skill.image ? <img src={skill.image} alt="" draggable={false}/>
                   : skill.project ? <span className="persona-skill-info" aria-hidden="true">i</span> : skill.name}
@@ -161,11 +182,12 @@ export function CuriosityOrbit({motionEnabled = true}: {motionEnabled?: boolean}
       </div>
     </div>
     <figcaption className="persona-caption">
-      <div id={detailId} aria-live="polite" aria-atomic="true">
-        {selected && <div className="persona-detail" ref={detailRef}>
+      <div id={detailId} aria-live={inspection?.focusDetail ? 'off' : 'polite'} aria-atomic="true">
+        {selected && <div className="persona-detail" ref={detailRef} tabIndex={-1} role="group"
+          aria-labelledby={`${detailId}-name`} aria-describedby={`${detailId}-example`}>
           <div>
-            <strong>{selected.name}</strong>
-            <p>{selected.example}</p>
+            <strong id={`${detailId}-name`}>{selected.name}</strong>
+            <p id={`${detailId}-example`}>{selected.example}</p>
             {selected.project && <a className="persona-project-link" href={selected.project.href}>
               <img src={selected.project.image} alt=""/> {selected.project.name}
             </a>}

@@ -1,7 +1,7 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { isSwitch, NetworkDeviceIcon, NetworkLegend } from './NetworkSymbols';
 import { LabBrief, LabQuickCheck, type LabMission } from './LabMission';
-import { PacketEnvelope, PacketJourneyPlayback, PacketJourneySetup, revealPacketJourney, usePacketJourney, type PacketJourney } from './PacketJourney';
+import { PacketEnvelope, PacketJourneyPlayback, PacketJourneySetup, usePacketJourney, useRevealPacketRun, type PacketJourney } from './PacketJourney';
 import type { JourneyPath } from './packetJourney';
 import { buildOspfScenario, OSPF_RING_COSTS } from './ospfScenario';
 import { OspfOutageMarker, OspfRoutePanel, toggleOspfLink } from './OspfRoutePanel';
@@ -116,10 +116,7 @@ export function OspfTopology({embedded = false}: {embedded?: boolean}) {
   const showingRingRoute = !hasPair || (sourceId === ringMission.source && destinationId === ringMission.destination) ||
     (sourceId === ringMission.destination && destinationId === ringMission.source);
   const standby = showingRingRoute ? scenario.standby?.path : undefined;
-  const journeyRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (!document.hidden && (journey.playback.status === 'playing' || journey.playback.status === 'paused')) revealPacketJourney(journeyRef.current);
-  }, [journey.playback.run, journey.playback.status]);
+  const journeyRef = useRevealPacketRun(journey.playback);
   const selectDevice = (id: string) => {
     journey.choose(id);
     setSelectedId(id);

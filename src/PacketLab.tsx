@@ -3,7 +3,7 @@ import { isSwitch, NetworkDeviceIcon, NetworkLegend } from './NetworkSymbols';
 import { LabBrief, LabQuickCheck } from './LabMission';
 import { DeviceDetailsDialog, DeviceDetailsHint, useDevicePress, type DetailsTrigger } from './DeviceDetails';
 import { HsrpFailover } from './HsrpFailover';
-import { PacketEnvelope, PacketJourneyPlayback, PacketJourneySetup, revealPacketJourney, usePacketJourney, type PacketJourney } from './PacketJourney';
+import { PacketEnvelope, PacketJourneyPlayback, PacketJourneySetup, usePacketJourney, useRevealPacketRun, type PacketJourney } from './PacketJourney';
 import { findVlanPath, getAccessVlans } from './packetJourney';
 import { buildHsrpScenario, findHsrpPath, HSRP_POWER_DEVICES } from './hsrpScenario';
 import { ACL_SERVICES, buildAclScenario, type AclService } from './aclScenario';
@@ -222,10 +222,17 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
   const scenario = useMemo(() => hsrpClient ? buildHsrpScenario(lab.devices, lab.links, poweredOff, hsrpClient) : null,
     [lab.devices, lab.links, poweredOff, hsrpClient]);
   const stpAlternates = useMemo(() => scenario ? new Set(scenario.alternateLinks.map(link => link.id)) : undefined, [scenario]);
-  const journeyRef = useRef<HTMLDivElement>(null);
+  const journeyRef = useRevealPacketRun(journey.playback);
+  const guideHeadingRef = useRef<HTMLElement>(null);
+  const guideStartRef = useRef<HTMLButtonElement>(null);
+  const guideFocus = useRef<'step' | 'start' | null>(null);
   useLayoutEffect(() => {
-    if (!document.hidden && (journey.playback.status === 'playing' || journey.playback.status === 'paused')) revealPacketJourney(journeyRef.current);
-  }, [journey.playback.run, journey.playback.status]);
+    if (guideFocus.current) {
+      const target = guideFocus.current === 'step' ? guideHeadingRef.current : guideStartRef.current;
+      target?.focus({preventScroll:true});
+      guideFocus.current = null;
+    }
+  }, [stepIndex]);
   const inspectDevice = (id: string, trigger: SVGElement) => setInspection({selection:{kind:'device',id},trigger});
   const select = (value: Selection, trigger?: DetailsTrigger) => {
     if (value.kind === 'device' && !poweredOff.has(value.id)) journey.choose(value.id);
@@ -233,8 +240,9 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
     setSelection(value);
     setStepIndex(null);
   };
-  const goTo = (index: number) => {
+  const goTo = (index: number, moveFocus = false) => {
     if (index < 0 || index >= lab.steps.length) return;
+    if (moveFocus) guideFocus.current = 'step';
     journey.reset();
     setStepIndex(index);
     setSelection({kind:'device',id:lab.steps[index].devices[0]});
@@ -291,8 +299,8 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
       }
       journey.playExample(lab.mission.source, lab.mission.destination);
     }}/>
-    <PacketJourneySetup journey={journey} poweredOff={poweredOff} title={isAclLab ? 'Traffic endpoints' : undefined} compact/>
     <div className="pl-workspace">
+      <PacketJourneySetup journey={journey} poweredOff={poweredOff} title={isAclLab ? 'Traffic endpoints' : undefined} compact/>
       <div className="pl-canvas">
         <div className="packet-visual" ref={journeyRef}>
           {scenario && hsrpClient && <HsrpFailover scenario={scenario} client={hsrpClient}/>}
@@ -310,12 +318,36 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
             </label>
             <p className="pl-traffic-help" id={trafficHelpId}>{aclTrafficHelp[aclService]}</p>
           </div>}
-          <NetworkLegend hasServer={lab.devices.some(device => device.kind === 'Server')}/>
-          <DeviceDetailsHint target={selection.kind === 'device' ? selection.id : 'selected connection'}
-            hint={isHsrpLab ? 'Long press a device for details and power controls.' : undefined}
-            onInspect={trigger => setInspection({selection,trigger})}/>
-          <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} stpAlternates={stpAlternates} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select} onInspect={inspectDevice}/>
-          <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} stpAlternates={stpAlternates} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select} onInspect={inspectDevice} mobile/>
+          <div className="pl-map-tools">
+            <NetworkLegend hasServer={lab.devices.some(device => device.kind === 'Server')}/>
+            <DeviceDetailsHint target={selection.kind === 'device' ? selection.id : 'selected connection'}
+              hint={isHsrpLab ? 'Long press a device for details and power controls.' : undefined}
+              onInspect={trigger => setInspection({selection,trigger})}/>
+          </div>
+          <details className="pl-guide">
+            <summary>Explore the saved configuration <span aria-hidden="true">+</span></summary>
+            <div className="pl-tour">
+              <div aria-live="polite" aria-atomic="true">
+                <strong ref={guideHeadingRef} tabIndex={-1}>{step ? `${stepIndex! + 1} / ${lab.steps.length} · ${step.title}` : 'Configuration guide'}</strong>
+                <p>{step ? step.description : 'Explore the key settings and connections in this lab.'}</p>
+              </div>
+              <div className="pl-tour-controls">
+                {stepIndex === null ? <button ref={guideStartRef} type="button" onClick={() => goTo(0,true)}>Start guide</button> : <>
+                  <button type="button" disabled={stepIndex === 0} onClick={() => goTo(stepIndex - 1, stepIndex === 1)}>Previous</button>
+                  <button type="button" disabled={stepIndex === lab.steps.length - 1} onClick={() => goTo(stepIndex + 1, stepIndex === lab.steps.length - 2)}>Next</button>
+                  <button type="button" onClick={() => {
+                    guideFocus.current = 'start';
+                    setStepIndex(null);
+                    setSelection({kind:'device',id:lab.defaultDevice});
+                  }}>Overview</button>
+                </>}
+              </div>
+            </div>
+          </details>
+          <div className={`pl-topology-map${step ? ' is-guided' : ''}`}>
+            <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} stpAlternates={stpAlternates} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select} onInspect={inspectDevice}/>
+            <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} stpAlternates={stpAlternates} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select} onInspect={inspectDevice} mobile/>
+          </div>
           <PacketJourneyPlayback journey={journey} devices={journeyDevices} showPath={isVlanLab || isOspfLab || showingFailover} note={playbackNote} addresses={addresses} stepText={stepText} vlans={vlans}/>
         </div>
         <LabQuickCheck mission={lab.mission}/>
@@ -327,10 +359,6 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
         poweredOff={poweredOff} stpAlternates={stpAlternates} onTogglePower={isHsrpLab ? togglePower : undefined}
         onSelect={value => setInspection(current => current && {...current,selection:value})}/>
     </DeviceDetailsDialog>}
-    <details className="pl-guide"><summary>Explore the saved configuration <span aria-hidden="true">+</span></summary><div className="pl-tour">
-      <div aria-live="polite" aria-atomic="true"><strong>{step ? `${stepIndex! + 1} / ${lab.steps.length} · ${step.title}` : 'Configuration guide'}</strong><p>{step ? step.description : 'Explore the key settings and connections in this lab.'}</p></div>
-      <div className="pl-tour-controls">{stepIndex === null ? <button type="button" onClick={() => goTo(0)}>Start guide</button> : <><button type="button" disabled={stepIndex === 0} onClick={() => goTo(stepIndex - 1)}>Previous</button><button type="button" disabled={stepIndex === lab.steps.length - 1} onClick={() => goTo(stepIndex + 1)}>Next</button><button type="button" onClick={() => {setStepIndex(null);setSelection({kind:'device',id:lab.defaultDevice});}}>Overview</button></>}</div>
-    </div></details>
   </section>;
 }
 
