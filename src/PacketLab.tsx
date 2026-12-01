@@ -5,7 +5,7 @@ import { DeviceDetailsDialog, DeviceDetailsHint, useDevicePress, type DetailsTri
 import { HsrpFailover } from './HsrpFailover';
 import { PacketEnvelope, PacketJourneyPlayback, PacketJourneySetup, revealPacketJourney, usePacketJourney, type PacketJourney } from './PacketJourney';
 import { findVlanPath, getAccessVlans } from './packetJourney';
-import { buildHsrpScenario, findHsrpPath } from './hsrpScenario';
+import { buildHsrpScenario, findHsrpPath, HSRP_POWER_DEVICES } from './hsrpScenario';
 import { ACL_SERVICES, buildAclScenario, type AclService } from './aclScenario';
 import { buildNatScenario } from './natScenario';
 import { buildOspfScenario, OSPF_DAY28_COSTS } from './ospfScenario';
@@ -134,7 +134,15 @@ export function PacketLabCard({lab, featured = false}: {lab: PacketLab; featured
   </a>;
 }
 
-function Inspector({lab, selection, vlans, poweredOff, stpAlternates, onSelect}: {lab: PacketLab; selection: Selection; vlans?: ReadonlyMap<string, number>; poweredOff: ReadonlySet<string>; stpAlternates?: ReadonlySet<string>; onSelect: (selection: Selection) => void}) {
+function Inspector({lab, selection, vlans, poweredOff, stpAlternates, onSelect, onTogglePower}: {
+  lab: PacketLab;
+  selection: Selection;
+  vlans?: ReadonlyMap<string, number>;
+  poweredOff: ReadonlySet<string>;
+  stpAlternates?: ReadonlySet<string>;
+  onSelect: (selection: Selection) => void;
+  onTogglePower?: (id: string) => void;
+}) {
   if (selection.kind === 'link') {
     const link = lab.links.find(item => item.id === selection.id)!;
     return <div className="pl-inspector">
@@ -148,8 +156,17 @@ function Inspector({lab, selection, vlans, poweredOff, stpAlternates, onSelect}:
   const device = lab.devices.find(item => item.id === selection.id)!;
   const connections = lab.links.filter(link => link.from === device.id || link.to === device.id);
   const vlan = vlans?.get(device.id);
+  const offline = poweredOff.has(device.id);
   return <div className="pl-inspector">
-    <h3 aria-live="polite">{device.id}</h3><p className="pl-device-type">{device.kind} · {device.model}{vlan && ` · VLAN ${vlan}`}{poweredOff.has(device.id) && ' · Off in demo'}</p>
+    <h3 aria-live="polite">{device.id}</h3><p className="pl-device-type">{device.kind} · {device.model}{vlan && ` · VLAN ${vlan}`}</p>
+    {onTogglePower && HSRP_POWER_DEVICES.some(id => id === device.id) && <div className="pl-device-power">
+      <span>Simulated power</span>
+      <button type="button" role="switch" aria-label={`${device.id} simulated power`} aria-checked={!offline}
+        onClick={() => onTogglePower(device.id)}>
+        <span aria-hidden="true">{offline ? 'Off' : 'On'}</span>
+        <span className="pl-power-track" aria-hidden="true"/>
+      </button>
+    </div>}
     {(device.addresses.length > 0 || device.gateway) && <dl className="pl-facts">
       {device.addresses.map(address => <div key={`${address.ip}-${address.mask}`}><dt>Address</dt><dd>{address.ip}{address.mask ? ` · mask ${address.mask}` : ''}</dd></div>)}
       {device.gateway && <div><dt>Gateway</dt><dd>{device.gateway}</dd></div>}
@@ -227,6 +244,7 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
     if (next.has(device)) next.delete(device);
     else next.add(device);
     setPoweredOff(next);
+    setInspection(null);
     setStepIndex(null);
     const usePreset = !sourceId && !destinationId;
     const source = usePreset ? mission.source : sourceId;
@@ -277,7 +295,7 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
     <div className="pl-workspace">
       <div className="pl-canvas">
         <div className="packet-visual" ref={journeyRef}>
-          {scenario && hsrpClient && <HsrpFailover scenario={scenario} client={hsrpClient} poweredOff={poweredOff} onToggle={togglePower}/>}
+          {scenario && hsrpClient && <HsrpFailover scenario={scenario} client={hsrpClient}/>}
           {ospf && <OspfRoutePanel scenario={ospf} endpoints={`${mission.source} → ${mission.destination}`} links={ospfDay28Links}
             disabledLinks={disabledLinks} onToggle={toggleLink} routeName={() => 'Via R2 and R4'} onJumpToRing={onJumpToRing}/>}
           {isAclLab && <div className="pl-traffic">
@@ -293,7 +311,9 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
             <p className="pl-traffic-help" id={trafficHelpId}>{aclTrafficHelp[aclService]}</p>
           </div>}
           <NetworkLegend hasServer={lab.devices.some(device => device.kind === 'Server')}/>
-          <DeviceDetailsHint target={selection.kind === 'device' ? selection.id : 'selected connection'} onInspect={trigger => setInspection({selection,trigger})}/>
+          <DeviceDetailsHint target={selection.kind === 'device' ? selection.id : 'selected connection'}
+            hint={isHsrpLab ? 'Long press a device for details and power controls.' : undefined}
+            onInspect={trigger => setInspection({selection,trigger})}/>
           <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} stpAlternates={stpAlternates} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select} onInspect={inspectDevice}/>
           <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} stpAlternates={stpAlternates} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select} onInspect={inspectDevice} mobile/>
           <PacketJourneyPlayback journey={journey} devices={journeyDevices} showPath={isVlanLab || isOspfLab || showingFailover} note={playbackNote} addresses={addresses} stepText={stepText} vlans={vlans}/>
@@ -304,7 +324,7 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
     {inspection && <DeviceDetailsDialog label={inspection.selection.kind === 'device' ? 'Device details' : 'Connection details'}
       trigger={inspection.trigger} onClose={() => setInspection(null)} contentKey={`${inspection.selection.kind}:${inspection.selection.id}`}>
       <Inspector key={`${inspection.selection.kind}:${inspection.selection.id}`} lab={lab} selection={inspection.selection} vlans={vlans}
-        poweredOff={poweredOff} stpAlternates={stpAlternates}
+        poweredOff={poweredOff} stpAlternates={stpAlternates} onTogglePower={isHsrpLab ? togglePower : undefined}
         onSelect={value => setInspection(current => current && {...current,selection:value})}/>
     </DeviceDetailsDialog>}
     <details className="pl-guide"><summary>Explore the saved configuration <span aria-hidden="true">+</span></summary><div className="pl-tour">

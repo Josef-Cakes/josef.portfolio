@@ -1,7 +1,6 @@
 import { findPhysicalPath, type JourneyDevice, type JourneyLink, type JourneyPath } from './packetJourney';
 
 export const HSRP_POWER_DEVICES = ['R1', 'R2', 'SW1', 'SW2', 'SW3', 'SW4'] as const;
-export type HsrpPowerDevice = typeof HSRP_POWER_DEVICES[number];
 
 type ScenarioDevice = Pick<JourneyDevice, 'id' | 'kind' | 'gateway' | 'config'>;
 

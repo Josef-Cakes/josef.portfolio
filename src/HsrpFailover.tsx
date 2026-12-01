@@ -1,15 +1,11 @@
-import { useState } from 'react';
-import { HSRP_POWER_DEVICES, type buildHsrpScenario, type HsrpPowerDevice } from './hsrpScenario';
+import type { buildHsrpScenario } from './hsrpScenario';
 
 type Scenario = ReturnType<typeof buildHsrpScenario>;
 
-export function HsrpFailover({scenario, client, poweredOff, onToggle}: {
+export function HsrpFailover({scenario, client}: {
   scenario: Scenario;
   client: string;
-  poweredOff: ReadonlySet<string>;
-  onToggle: (device: HsrpPowerDevice) => void;
 }) {
-  const [device, setDevice] = useState<HsrpPowerDevice>('R1');
   const gatewayStatus = scenario.activeRouter
     ? `${scenario.activeRouter} is active for ${client}.`
     : `${client} has no reachable gateway.`;
@@ -29,15 +25,7 @@ export function HsrpFailover({scenario, client, poweredOff, onToggle}: {
   }
 
   return <section className="pl-failover" aria-labelledby="pl-failover-title">
-    <h3 id="pl-failover-title">Simulate an outage</h3>
-    <div className="pl-failover-controls">
-      <label>Device
-        <select value={device} onChange={event => setDevice(event.currentTarget.value as HsrpPowerDevice)}>
-          {HSRP_POWER_DEVICES.map(id => <option key={id} value={id}>{id}{poweredOff.has(id) ? ' · Off' : ''}</option>)}
-        </select>
-      </label>
-      <button type="button" onClick={() => onToggle(device)}>Turn {poweredOff.has(device) ? 'on' : 'off'} {device}</button>
-    </div>
+    <h3 id="pl-failover-title">Gateway status</h3>
     <p className="pl-failover-analogy">Think of HSRP as two dispatchers sharing a number, with spanning tree controlling the hallways. PC2 reaches R2 through SW1 when only R1 is off and takes the SW4 → SW2 shortcut when only SW1 is off.</p>
     <div className="pl-failover-status" role="status">
       <strong>{gatewayStatus}</strong>

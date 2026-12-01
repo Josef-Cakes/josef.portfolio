@@ -82,9 +82,13 @@ export function useDevicePress(onSelect?: (id: string) => void, onInspect?: (id:
   });
 }
 
-export function DeviceDetailsHint({target, onInspect}: {target: string; onInspect: (trigger: HTMLElement) => void}) {
+export function DeviceDetailsHint({target, hint = 'Long press a device to show details.', onInspect}: {
+  target: string;
+  hint?: string;
+  onInspect: (trigger: HTMLElement) => void;
+}) {
   return <div className="device-details-hint">
-    <p>Long press a device to show details.</p>
+    <p>{hint}</p>
     <button type="button" aria-haspopup="dialog" aria-label={`Details for ${target}`} onClick={event => onInspect(event.currentTarget)}>
       Details
     </button>

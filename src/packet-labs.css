@@ -43,16 +43,11 @@
 .pl-traffic-control select{min-width:0;min-height:44px;padding:5px 8px;background:#fff;border:1px solid #aec7ae;border-radius:4px;color:#254b35;font:inherit;font-size:16px}
 .pl-traffic-control select:focus-visible{outline:2px solid #9b7628;outline-offset:2px}
 .pl-traffic-help{max-width:60ch;margin:5px 0 0;color:#405f4c;font-size:14px;line-height:1.5}
-.pl-failover{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 16px;padding:12px 16px;border-bottom:1px solid #d5e3d4;background:#f4f8ef}
-.pl-failover h3{margin:0 0 3px;color:#244c34;font:700 16px/1.3 Manrope,Arial,sans-serif}
+.pl-failover{display:grid;gap:8px;padding:12px 16px;border-bottom:1px solid #d5e3d4;background:#f4f8ef}
+.pl-failover h3{margin:0;color:#244c34;font:700 16px/1.3 Manrope,Arial,sans-serif}
 .pl-failover p{margin:0;color:#405f4c;font-size:13px;line-height:1.4}
-.pl-failover-analogy{grid-column:1/-1;max-width:64ch}
-.pl-failover-controls{display:flex;align-items:end;gap:8px}
-.pl-failover-controls label{display:grid;gap:4px;color:#405f4c;font-size:12px;font-weight:700}
-.pl-failover-controls select,.pl-failover-controls button{min-height:44px;border:1px solid #aec7ae;border-radius:4px;padding:7px 10px;background:#fff;color:#295b40;font:inherit;cursor:pointer}
-.pl-failover-controls select{font-size:16px}
-.pl-failover-controls button{border-color:#295b40;background:#295b40;color:#fff;font-size:14px;font-weight:700;white-space:nowrap}
-.pl-failover-status{grid-column:1/-1;padding-top:8px;border-top:1px solid #d5e3d4;color:#244c34;font-size:14px;line-height:1.45}
+.pl-failover-analogy{max-width:64ch}
+.pl-failover-status{padding-top:8px;border-top:1px solid #d5e3d4;color:#244c34;font-size:14px;line-height:1.45}
 .pl-failover-status p{font-size:12px}
 .pl-failover-status .pl-stp-note{margin-top:5px;font-size:13px}
 .pl-stp-swatch{display:inline-block;width:1.6em;margin-inline-end:.5em;border-top:2px dotted #88642d;vertical-align:middle}
@@ -105,6 +100,12 @@
 .pl-inspector h3 span{font-size:.7em;color:#6f9076}
 .pl-inspector>p{font-size:14px;line-height:1.65;color:#4e6556}
 .pl-inspector .pl-device-type{margin:0 0 20px;color:#4a7056;font-weight:700}
+.pl-device-power{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:3px 8px 3px 12px;border:1px solid #d5e3d4;border-radius:6px;background:#f4f8ef;color:#244c34;font-size:14px;font-weight:700}
+.pl-device-power button{display:inline-flex;align-items:center;justify-content:flex-end;gap:8px;min-width:80px;min-height:44px;padding:6px 8px;border:1px solid #aec7ae;border-radius:4px;background:#fff;color:inherit;font:inherit;cursor:pointer}
+.pl-device-power button:focus-visible{outline:2px solid #9b7628;outline-offset:2px}
+.pl-power-track{display:flex;align-items:center;width:36px;height:20px;padding:2px;border-radius:999px;background:#627365}
+.pl-power-track::after{content:'';width:16px;height:16px;border-radius:50%;background:#fff}
+.pl-device-power button[aria-checked='true'] .pl-power-track{justify-content:flex-end;background:#2d674a}
 .pl-inspector h4{margin:22px 0 8px;color:#284f37;font-size:13px}
 .pl-facts{margin:17px 0 0}
 .pl-facts div{padding:10px 0;border-top:1px solid #e0e9df}
@@ -123,7 +124,7 @@
   .pl-device:not(.is-selected,.is-offline,.is-blocked,.is-translating):hover .pl-device-disc{fill:#d5e6d5}
   .pl-edge:not(.is-offline,.is-blocked,.is-stp-alternate):hover .pl-wire{stroke:#46785a;stroke-width:4}
   .pl-tour-controls button:not(:disabled):hover,.pl-inspector-actions button:hover{background:#edf4ec}
-  .pl-failover-controls button:hover{background:#214d39}
+  .pl-device-power button:hover{background:#e8f0e7}
 }
 @media(max-width:700px){
   .pl-lab-page .back{margin-bottom:10px}
@@ -138,8 +139,7 @@
   .pl-graph-mobile{display:block;max-height:60vh}
   .pl-graph-mobile .pl-device-name{font-size:23px}
   .pl-graph-mobile .pl-device-vlan,.pl-graph-mobile .pl-device-status{font-size:20px}
-  .pl-failover{grid-template-columns:minmax(0,1fr);padding:11px 12px}
-  .pl-failover-controls label{flex:1}
+  .pl-failover{padding:11px 12px}
   .pl-inspector{padding:20px}
 }
 @media(max-width:600px){
