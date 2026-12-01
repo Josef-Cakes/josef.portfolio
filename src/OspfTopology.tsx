@@ -5,6 +5,7 @@ import { PacketEnvelope, PacketJourneyPlayback, PacketJourneySetup, revealPacket
 import type { JourneyPath } from './packetJourney';
 import { buildOspfScenario, OSPF_RING_COSTS } from './ospfScenario';
 import { OspfOutageMarker, OspfRoutePanel, toggleOspfLink } from './OspfRoutePanel';
+import { DeviceDetailsDialog, DeviceDetailsHint, useDevicePress, type DetailsTrigger } from './DeviceDetails';
 import topology from './data/ospf-topology.json';
 import mobileLayout from './data/ospf-mobile-layout.json';
 import referenceImage from './assets/ospf-packet-tracer-reference.png';
@@ -34,23 +35,25 @@ const inlineRingMission: LabMission = {
   scenario: 'This four-router ring uses a separate topology. Turn off R1 ↔ R2 to see the backup route through R3.',
 };
 
-function NetworkMap({ selected, path, standbyPath, disabledLinks, journey, onSelect, compact = false, mobile = false }: {
+function NetworkMap({ selected, path, standbyPath, disabledLinks, journey, onSelect, onInspect, compact = false, mobile = false }: {
   selected?: string;
   path?: JourneyPath | null;
   standbyPath?: JourneyPath;
   disabledLinks?: ReadonlySet<string>;
   journey?: PacketJourney;
   onSelect?: (id: string) => void;
+  onInspect?: (id: string, trigger: SVGElement) => void;
   compact?: boolean;
   mobile?: boolean;
 }) {
+  const devicePress = useDevicePress(onSelect, onInspect);
   const mobileNodes = mobileLayout.nodes as Record<string, { x: number; y: number }>;
   const mobileLabels = mobileLayout.labels as Record<string, { x: number; y: number }>;
   const nodeById = new Map(topology.nodes.map(node => [node.id, mobile ? { ...node, ...mobileNodes[node.id] } : node]));
   const highlightedLinks = new Set(path?.links);
   const alternateLinks = new Set(standbyPath?.links);
 
-  return <svg className={`ospf-map ${compact ? 'ospf-map-compact' : mobile ? 'ospf-map-mobile' : 'ospf-map-desktop'}`} viewBox={mobile ? '0 0 440 445' : '0 0 920 450'} role={compact ? 'img' : 'group'} aria-label={compact ? 'Packet Tracer topology: four routers in a ring between an ISP and a switched LAN' : 'Interactive network topology. Select a device to inspect its connections.'}>
+  return <svg className={`ospf-map ${compact ? 'ospf-map-compact' : mobile ? 'ospf-map-mobile' : 'ospf-map-desktop'}`} viewBox={mobile ? '0 0 440 445' : '0 0 920 450'} role={compact ? 'img' : 'group'} aria-label={compact ? 'Packet Tracer topology: four routers in a ring between an ISP and a switched LAN' : 'Interactive OSPF network topology'}>
     {mobile ? <rect className="ospf-area" x="120" y="25" width="315" height="400" rx="6"/> : <rect className="ospf-area" x="210" y="31" width="665" height="390" rx="6"/>}
     {!compact && <text className="ospf-area-label" x={mobile ? 135 : 235} y={mobile ? 44 : 58}>OSPF AREA 0</text>}
     {topology.links.map(link => {
@@ -75,9 +78,7 @@ function NetworkMap({ selected, path, standbyPath, disabledLinks, journey, onSel
       const inPath = path?.nodes.includes(node.id) || standbyPath?.nodes.includes(node.id);
       const source = journey?.selection.sourceId === node.id;
       const destination = journey?.selection.destinationId === node.id;
-      return <g key={node.id} transform={`translate(${position.x} ${position.y})`} className={`ospf-device${node.id === 'ISP' ? ' is-external' : ''}${isSelected ? ' is-selected' : ''}${source ? ' is-ping-source' : ''}${destination ? ' is-ping-destination' : ''}${path && !inPath && !isSelected && !source && !destination ? ' is-muted' : ''}`} role={compact ? undefined : 'button'} tabIndex={compact ? undefined : 0} aria-label={compact ? undefined : `Inspect ${node.label}, ${node.role}`} aria-pressed={compact ? undefined : isSelected} onClick={compact ? undefined : () => onSelect?.(node.id)} onKeyDown={compact ? undefined : event => {
-        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect?.(node.id); }
-      }}>
+      return <g key={node.id} transform={`translate(${position.x} ${position.y})`} className={`ospf-device${node.id === 'ISP' ? ' is-external' : ''}${isSelected ? ' is-selected' : ''}${source ? ' is-ping-source' : ''}${destination ? ' is-ping-destination' : ''}${path && !inPath && !isSelected && !source && !destination ? ' is-muted' : ''}`} role={compact ? undefined : 'button'} tabIndex={compact ? undefined : 0} aria-label={compact ? undefined : `${node.label}, ${node.role}`} aria-pressed={compact ? undefined : isSelected} aria-keyshortcuts={compact ? undefined : 'Shift+Enter'} {...(compact ? {} : devicePress(node.id))}>
         <circle className="device-hit" r="34"/>
         {!compact && <rect className="ospf-device-label-hit" x="-30" y="27" width="60" height="28"/>}
         {isSwitch(node.type) ? <rect className="device-disc" x="-26" y="-21" width="52" height="42" rx="6"/> : <circle className="device-disc" r="26"/>}
@@ -100,6 +101,7 @@ export function OspfPreview() {
 export function OspfTopology({embedded = false}: {embedded?: boolean}) {
   const headingId = useId();
   const [selectedId, setSelectedId] = useState('R1');
+  const [inspected, setInspected] = useState<{device: Node; trigger: DetailsTrigger} | null>(null);
   const [disabledLinks, setDisabledLinks] = useState<ReadonlySet<string>>(() => new Set());
   const selected: Node = topology.nodes.find(node => node.id === selectedId)!;
   const journeyDevices = useMemo(() => topology.nodes.map(node => ({id:node.id, label:node.label, kind:node.type})), []);
@@ -122,6 +124,10 @@ export function OspfTopology({embedded = false}: {embedded?: boolean}) {
     journey.choose(id);
     setSelectedId(id);
   };
+  const inspectDevice = (id: string, trigger: DetailsTrigger) => {
+    const device = topology.nodes.find(node => node.id === id);
+    if (device) setInspected({device, trigger});
+  };
   function toggleLink(id: string) {
     const next = toggleOspfLink(disabledLinks, id);
     const route = buildOspfScenario(topology.links, ringMission.source, ringMission.destination, OSPF_RING_COSTS, next).active;
@@ -139,9 +145,10 @@ export function OspfTopology({embedded = false}: {embedded?: boolean}) {
           <OspfRoutePanel scenario={scenario} endpoints="PC1 → R1" links={ringLinks} disabledLinks={disabledLinks} onToggle={toggleLink}
             routeName={route => route.path.nodes.includes('R2') ? 'Via R2' : 'Via R3'} showAnalogy={!embedded}/>
           <NetworkLegend/>
+          <DeviceDetailsHint target={selected.label} onInspect={trigger => inspectDevice(selectedId, trigger)}/>
           <div className="ospf-map-scroll">
-            <NetworkMap selected={selectedId} path={path} standbyPath={standby} disabledLinks={disabledLinks} journey={journey} onSelect={selectDevice}/>
-            <NetworkMap selected={selectedId} path={path} standbyPath={standby} disabledLinks={disabledLinks} journey={journey} onSelect={selectDevice} mobile/>
+            <NetworkMap selected={selectedId} path={path} standbyPath={standby} disabledLinks={disabledLinks} journey={journey} onSelect={selectDevice} onInspect={inspectDevice}/>
+            <NetworkMap selected={selectedId} path={path} standbyPath={standby} disabledLinks={disabledLinks} journey={journey} onSelect={selectDevice} onInspect={inspectDevice} mobile/>
           </div>
           <PacketJourneyPlayback journey={journey} devices={journeyDevices} showPath note="Sample link costs show the result after OSPF recalculates. The reply follows the same links in this example."/>
         </div>
@@ -150,16 +157,17 @@ export function OspfTopology({embedded = false}: {embedded?: boolean}) {
           <summary>View network addresses <span aria-hidden="true">+</span></summary>
           <ul>{topology.links.filter(link => link.labelX !== undefined).map(link => <li key={link.id}><span>{link.id === 'r4-sw1' ? 'R4 · SW1 · PC1' : `${topology.nodes.find(node => node.id === link.from)?.label} · ${topology.nodes.find(node => node.id === link.to)?.label}`}</span><strong>{link.network}</strong></li>)}</ul>
         </details>
-        <div className="ospf-canvas-caption"><span>SELECT A DEVICE TO INSPECT IT</span></div>
       </div>
-      <aside className="ospf-inspector" aria-live="polite" aria-atomic="true">
-        <span className="ospf-inspector-label">DEVICE DETAILS</span>
-        <div className="ospf-inspector-heading"><h3>{selected.label}</h3><span>{selected.role}</span></div>
-        <p>{selected.description}</p>
-        <h4>Connections &amp; addressing</h4>
-        <ul>{selected.facts.map(fact => <li key={fact}>{fact}</li>)}</ul>
-      </aside>
     </div>
+    {inspected && <DeviceDetailsDialog label="Device details" trigger={inspected.trigger} onClose={() => setInspected(null)}>
+      <div className="ospf-device-details">
+        <h3>{inspected.device.label}</h3>
+        <span className="ospf-device-role">{inspected.device.role}</span>
+        <p>{inspected.device.description}</p>
+        <h4>Connections &amp; addressing</h4>
+        <ul>{inspected.device.facts.map(fact => <li key={fact}>{fact}</li>)}</ul>
+      </div>
+    </DeviceDetailsDialog>}
     <details className="ospf-reference">
       <summary>View the original Packet Tracer reference <span>+</span></summary>
       <p>The interactive map above follows the devices, connections, and subnet labels visible in this supplied image.</p>

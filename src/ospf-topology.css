@@ -1,6 +1,5 @@
 .ospf-explorer{margin-top:28px;padding:clamp(22px,4vw,42px);background:#fff;border:1px solid #dce7dc;color:#1d3128}
-.ospf-inspector-label{font-size:10px;font-weight:800;letter-spacing:.1em;color:#526d5b}
-.ospf-workspace{display:grid;grid-template-columns:minmax(0,1fr) 260px;border:1px solid #d5e3d4}
+.ospf-workspace{border:1px solid #d5e3d4}
 .ospf-canvas-wrap{min-width:0;background:#e8f0e7}
 .ospf-map-scroll{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-color:#87a48a #e8f0e7;scrollbar-width:thin}
 .ospf-map{display:block;width:100%;min-width:760px;height:auto}
@@ -14,6 +13,7 @@
 .ospf-link.is-muted,.ospf-device.is-muted{opacity:.3}
 .ospf-subnet{fill:#345943;stroke:#f4f8f0;stroke-width:8;paint-order:stroke;stroke-linejoin:round;font:600 14px 'DM Sans',Arial,sans-serif;pointer-events:none}
 .ospf-device{cursor:pointer;outline:none;transition:opacity .2s}
+.ospf-device[role=button]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .device-hit,.ospf-device-label-hit{fill:transparent}
 .device-disc{fill:#f4f8f0;stroke:none;transition:fill .2s}
 .ospf-device.is-external .device-disc{fill:#e8f0e7}
@@ -27,17 +27,13 @@
 .ospf-device.is-ping-destination .device-disc{fill:#295b40}
 .ospf-device.is-ping-destination .device-icon{stroke:#fff}
 @media (hover:hover) and (pointer:fine){.ospf-device:not(.is-selected):hover .device-disc{fill:#d5e6d5}}
-.ospf-canvas-caption{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid #d5e3d4;color:#53735e;font-size:9px;font-weight:800;letter-spacing:.07em}
-.ospf-canvas-caption span:last-child{display:none}
-.ospf-inspector{padding:25px 23px;background:#fbfcf8;border-left:1px solid #d5e3d4}
-.ospf-inspector-heading{margin-top:20px;padding-bottom:17px;border-bottom:1px solid #e0e9df}
-.ospf-inspector h3{font:700 30px/1.1 Manrope,Arial,sans-serif;margin:0 0 7px;letter-spacing:-.03em}
-.ospf-inspector-heading span{color:#4a7056;font-size:13px;font-weight:700}
-.ospf-inspector p,.ospf-inspector li{color:#4e6556;font-size:13px;line-height:1.6}
-.ospf-inspector p{margin:17px 0 23px}
-.ospf-inspector h4{font-size:12px;margin:0 0 10px}
-.ospf-inspector ul{padding-left:17px;margin:0}
-.ospf-inspector li+li{margin-top:7px}
+.ospf-device-details h3{font:700 clamp(23px,4vw,30px)/1.1 Manrope,Arial,sans-serif;margin:0 0 7px;letter-spacing:-.03em}
+.ospf-device-role{color:#4a7056;font-size:13px;font-weight:700}
+.ospf-device-details p,.ospf-device-details li{color:#4e6556;font-size:14px;line-height:1.6}
+.ospf-device-details p{margin:17px 0 23px}
+.ospf-device-details h4{font-size:13px;margin:0 0 10px}
+.ospf-device-details ul{padding-left:17px;margin:0}
+.ospf-device-details li+li{margin-top:7px}
 .ospf-reference{margin-top:20px}
 .ospf-reference summary{font-size:13px;color:#315b40}
 .ospf-reference p{color:#51695a;font-size:13px;line-height:1.6}
@@ -51,6 +47,5 @@
 .project-card-featured .card-info{align-self:center;padding:32px clamp(24px,4vw,52px)}
 .project-card-featured .card-title h3{font-size:clamp(23px,2.2vw,30px)}
 .project-card-featured .card-info p{font-size:14px;max-width:480px}
-@media(max-width:900px){.ospf-workspace{grid-template-columns:minmax(0,1fr)}.ospf-inspector{border-left:0;border-top:1px solid #d5e3d4}.ospf-canvas-caption span:last-child{display:inline}}
-@media(max-width:600px){.ospf-inspector{padding:22px}.ospf-canvas-caption{font-size:8px}.project-card-featured{display:block}.project-card-featured .ospf-preview{min-height:230px}.project-card-featured .ospf-map{height:230px}.project-card-featured .card-info{padding:23px 22px 25px}}
+@media(max-width:600px){.project-card-featured{display:block}.project-card-featured .ospf-preview{min-height:230px}.project-card-featured .ospf-map{height:230px}.project-card-featured .card-info{padding:23px 22px 25px}}
 @media(prefers-reduced-motion:reduce){.ospf-link,.ospf-device,.device-disc{transition:none}}

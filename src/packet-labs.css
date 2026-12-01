@@ -36,7 +36,7 @@
 .pl-tour-controls,.pl-inspector-actions{display:flex;flex-wrap:wrap;gap:7px;flex-shrink:0}
 .pl-tour-controls button,.pl-inspector-actions button{min-height:44px;padding:9px 13px;border:1px solid #97b29b;border-radius:4px;background:#fff;color:#28573a;font-size:13px;font-weight:700;cursor:pointer}
 .pl-tour-controls button:disabled{opacity:.5;cursor:not-allowed}
-.pl-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);border:1px solid #d5e3d4}
+.pl-workspace{border:1px solid #d5e3d4}
 .pl-canvas{min-width:0;background:#e8f0e7}
 .pl-traffic{padding:7px 12px 10px;background:#f4f8ef;border-bottom:1px solid #d5e3d4}
 .pl-traffic-control{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#345c45;font-size:13px;font-weight:700}
@@ -100,9 +100,8 @@
 .pl-neighbors li button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:44px;border:0;background:transparent;padding:9px 0;text-align:left;color:#31533d;cursor:pointer}
 .pl-neighbors li strong{font-size:13px}
 .pl-neighbors li span{font-size:12px;line-height:1.4;color:#536e5c;text-align:right;overflow-wrap:anywhere}
-.pl-inspector{min-width:0;padding:25px 23px;background:#fbfcf8;border-left:1px solid #d5e3d4}
-.pl-inspector-kicker{font-size:10px;font-weight:800;letter-spacing:.1em;color:#526d5b}
-.pl-inspector h3{font:700 clamp(23px,2vw,30px)/1.15 Manrope,Arial,sans-serif;overflow-wrap:anywhere;letter-spacing:-.03em;margin:16px 0 6px}
+.pl-inspector{min-width:0;padding:22px 23px}
+.pl-inspector h3{font:700 clamp(23px,2vw,30px)/1.15 Manrope,Arial,sans-serif;overflow-wrap:anywhere;letter-spacing:-.03em;margin:0 0 6px}
 .pl-inspector h3 span{font-size:.7em;color:#6f9076}
 .pl-inspector>p{font-size:14px;line-height:1.65;color:#4e6556}
 .pl-inspector .pl-device-type{margin:0 0 20px;color:#4a7056;font-weight:700}
@@ -125,10 +124,6 @@
   .pl-edge:not(.is-offline,.is-blocked,.is-stp-alternate):hover .pl-wire{stroke:#46785a;stroke-width:4}
   .pl-tour-controls button:not(:disabled):hover,.pl-inspector-actions button:hover{background:#edf4ec}
   .pl-failover-controls button:hover{background:#214d39}
-}
-@media(max-width:1100px){
-  .pl-workspace{grid-template-columns:minmax(0,1fr)}
-  .pl-inspector{border-left:0;border-top:1px solid #d5e3d4}
 }
 @media(max-width:700px){
   .pl-lab-page .back{margin-bottom:10px}

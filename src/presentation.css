@@ -113,13 +113,8 @@ button,[role=button]{-webkit-user-select:none;user-select:none}
 .ospf-map-mobile,.ospf-mobile-networks{display:none}
 .ospf-map-scroll .ospf-map-desktop{min-width:0}
 .ospf-link,.ospf-device,.device-disc{transition:none}
-.ospf-inspector p,.ospf-inspector li{font-size:14px}
 .ospf-reference summary{min-height:44px;align-items:center}
 .packet-host-controls{display:none}
-@media(max-width:1100px){
-  .ospf-workspace{grid-template-columns:minmax(0,1fr)}
-  .ospf-inspector{border-left:0;border-top:1px solid #d5e3d4}
-}
 @media (hover:hover) and (pointer:fine){
   .project-card:hover{transform:translateY(-3px)}
 }
@@ -163,15 +158,11 @@ button,[role=button]{-webkit-user-select:none;user-select:none}
   .ospf-map-mobile .ospf-subnet{display:none}
   .ospf-map-mobile .device-label{font-size:18px}
   .ospf-map-mobile .ospf-area-label{font-size:14px}
-  .ospf-canvas-caption{font-size:10px;line-height:1.4}
   .ospf-mobile-networks{display:block;margin:0;padding:0 12px;border-top:1px solid #d5e3d4;border-bottom:0}
   .ospf-mobile-networks summary{min-height:44px;align-items:center;font-size:13px;color:#315b40}
   .ospf-mobile-networks ul{list-style:none;margin:0;padding:0 0 12px}
   .ospf-mobile-networks li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;font-size:12px;color:#42634c}
   .ospf-mobile-networks li strong{color:#234b34;white-space:nowrap;font-variant-numeric:tabular-nums}
-  .ospf-inspector{padding:20px}
-  .ospf-inspector h3{font-size:27px}
-  .ospf-inspector h4{font-size:13px}
   .packet-host-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
   .packet-host-controls button{min-height:44px;flex:1;border:1px solid #c9d9c9;border-radius:4px;background:#fff;color:#31533d;padding:9px 12px;font-size:13px;font-weight:700}
   .packet-host-controls button[aria-pressed=true]{background:#295b40;border-color:#295b40;color:#fff}

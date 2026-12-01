@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { isSwitch, NetworkDeviceIcon, NetworkLegend } from './NetworkSymbols';
 import { LabBrief, LabQuickCheck } from './LabMission';
+import { DeviceDetailsDialog, DeviceDetailsHint, useDevicePress, type DetailsTrigger } from './DeviceDetails';
 import { HsrpFailover } from './HsrpFailover';
 import { PacketEnvelope, PacketJourneyPlayback, PacketJourneySetup, revealPacketJourney, usePacketJourney, type PacketJourney } from './PacketJourney';
 import { findVlanPath, getAccessVlans } from './packetJourney';
@@ -44,7 +45,7 @@ function positions(devices: Device[], mobile: boolean): Map<string, Point> {
   }));
 }
 
-function TopologyGraph({lab, mobile = false, preview = false, selection, stepIndex, journey, vlans, poweredOff, activeGateway, stpAlternates, translatingAt, ospf, onSelect}: {
+function TopologyGraph({lab, mobile = false, preview = false, selection, stepIndex, journey, vlans, poweredOff, activeGateway, stpAlternates, translatingAt, ospf, onSelect, onInspect}: {
   lab: PacketLab;
   mobile?: boolean;
   preview?: boolean;
@@ -57,8 +58,10 @@ function TopologyGraph({lab, mobile = false, preview = false, selection, stepInd
   stpAlternates?: ReadonlySet<string>;
   translatingAt?: string;
   ospf?: {path?: {nodes: string[]; links: string[]}; disabledLinks: ReadonlySet<string>};
-  onSelect?: (selection: Selection) => void;
+  onSelect?: (selection: Selection, trigger?: DetailsTrigger) => void;
+  onInspect?: (id: string, trigger: SVGElement) => void;
 }) {
+  const devicePress = useDevicePress(id => onSelect?.({kind:'device',id}), onInspect);
   const points = positions(lab.devices, mobile);
   const step = stepIndex == null ? undefined : lab.steps[stepIndex];
   const hasEndpoints = Boolean(journey?.selection.sourceId && journey.selection.destinationId);
@@ -68,7 +71,10 @@ function TopologyGraph({lab, mobile = false, preview = false, selection, stepInd
   const activeLinks = new Set(highlight?.links ?? []);
   const blockedAt = journey?.playback.status === 'complete' ? journey.path?.acl?.blockedAt : null;
   const activate = (event: KeyboardEvent<SVGGElement>, value: Selection) => {
-    if (event.key === 'Enter' || event.key === ' ') {event.preventDefault(); onSelect?.(value);}
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (!event.repeat) onSelect?.(value, event.currentTarget);
+    }
   };
   return <svg className={`pl-graph ${preview ? 'pl-graph-preview' : mobile ? 'pl-graph-mobile' : 'pl-graph-desktop'}${vlans ? ' pl-graph-vlans' : ''}`} viewBox={mobile ? '0 0 620 780' : vlans ? '0 0 1000 540' : '0 0 1000 520'} role={preview ? undefined : 'group'} aria-hidden={preview || undefined} aria-label={preview ? undefined : `Interactive ${lab.title} topology. Select a device or connection.`}>
     {lab.links.map(link => {
@@ -80,7 +86,12 @@ function TopologyGraph({lab, mobile = false, preview = false, selection, stepInd
       const traversing = journey?.active?.linkId === link.id;
       const linkState = offline ? ' is-offline' : alternate ? ' is-stp-alternate' : highlight && !activeLinks.has(link.id) ? ' is-muted' : '';
       const stateLabel = offline ? ', offline' : alternate ? ', blocked by spanning tree' : '';
-      return <g key={link.id} className={`pl-edge${highlighted ? ' is-highlighted' : ''}${traversing ? blockedAt ? ' is-blocked' : ' is-traversing' : ''}${linkState}`} role={preview ? undefined : 'button'} tabIndex={preview ? undefined : 0} aria-label={preview ? undefined : `Inspect connection ${link.from} ${link.fromPort} to ${link.to} ${link.toPort}${stateLabel}`} onClick={preview ? undefined : () => onSelect?.({kind:'link',id:link.id})} onKeyDown={preview ? undefined : event => activate(event,{kind:'link',id:link.id})}>
+      return <g key={link.id}
+        className={`pl-edge${highlighted ? ' is-highlighted' : ''}${traversing ? blockedAt ? ' is-blocked' : ' is-traversing' : ''}${linkState}`}
+        role={preview ? undefined : 'button'} tabIndex={preview ? undefined : 0}
+        aria-label={preview ? undefined : `Inspect connection ${link.from} ${link.fromPort} to ${link.to} ${link.toPort}${stateLabel}`}
+        onClick={preview ? undefined : event => onSelect?.({kind:'link',id:link.id}, event.currentTarget)}
+        onKeyDown={preview ? undefined : event => activate(event,{kind:'link',id:link.id})}>
         <line className="pl-wire" x1={from.x} y1={from.y} x2={to.x} y2={to.y}/>
         <line className="pl-wire-hit" x1={from.x} y1={from.y} x2={to.x} y2={to.y}/>
         {cut && <OspfOutageMarker x={(from.x + to.x) / 2} y={(from.y + to.y) / 2}/>}
@@ -97,7 +108,12 @@ function TopologyGraph({lab, mobile = false, preview = false, selection, stepInd
       const blocked = blockedAt?.deviceId === device.id;
       const translating = translatingAt === device.id;
       const status = blocked ? 'Blocked' : offline ? 'Off' : gateway ? 'Gateway' : translating ? 'NAT' : '';
-      return <g key={device.id} transform={`translate(${point.x} ${point.y})`} className={`pl-device${selected ? ' is-selected' : ''}${source ? ' is-ping-source' : ''}${destination ? ' is-ping-destination' : ''}${blocked ? ' is-blocked' : translating ? ' is-translating' : ''}${offline ? ' is-offline' : highlight && !activeDevices.has(device.id) && !selected && !gateway ? ' is-muted' : ''}`} role={preview ? undefined : 'button'} tabIndex={preview ? undefined : 0} aria-label={preview ? undefined : `Inspect ${device.id}, ${device.kind}${vlan ? `, VLAN ${vlan}` : ''}${status ? `, ${status}` : ''}`} aria-pressed={preview ? undefined : selected} onClick={preview ? undefined : () => onSelect?.({kind:'device',id:device.id})} onKeyDown={preview ? undefined : event => activate(event,{kind:'device',id:device.id})}>
+      return <g key={device.id} transform={`translate(${point.x} ${point.y})`}
+        className={`pl-device${selected ? ' is-selected' : ''}${source ? ' is-ping-source' : ''}${destination ? ' is-ping-destination' : ''}${blocked ? ' is-blocked' : translating ? ' is-translating' : ''}${offline ? ' is-offline' : highlight && !activeDevices.has(device.id) && !selected && !gateway ? ' is-muted' : ''}`}
+        role={preview ? undefined : 'button'} tabIndex={preview ? undefined : 0}
+        aria-label={preview ? undefined : `${device.id}, ${device.kind}${vlan ? `, VLAN ${vlan}` : ''}${status ? `, ${status}` : ''}`}
+        aria-pressed={preview ? undefined : selected} aria-keyshortcuts={preview ? undefined : 'Shift+Enter'}
+        {...(preview ? undefined : devicePress(device.id))}>
         <circle className="pl-device-hit" r={mobile ? 44 : 32}/>
         {!preview && <rect className="pl-label-hit" x={mobile ? -43 : -34} y="26" width={mobile ? 86 : 68} height={vlan ? 47 : 23}/>}
         {isSwitch(device.kind) ? <rect className="pl-device-disc" x="-24" y="-20" width="48" height="40" rx="6"/> : <circle className="pl-device-disc" r="24"/>}<NetworkDeviceIcon kind={device.kind} className="pl-icon"/>
@@ -121,20 +137,18 @@ export function PacketLabCard({lab, featured = false}: {lab: PacketLab; featured
 function Inspector({lab, selection, vlans, poweredOff, stpAlternates, onSelect}: {lab: PacketLab; selection: Selection; vlans?: ReadonlyMap<string, number>; poweredOff: ReadonlySet<string>; stpAlternates?: ReadonlySet<string>; onSelect: (selection: Selection) => void}) {
   if (selection.kind === 'link') {
     const link = lab.links.find(item => item.id === selection.id)!;
-    return <aside className="pl-inspector" aria-label="Connection details">
-      <span className="pl-inspector-kicker">CONNECTION</span>
+    return <div className="pl-inspector">
       <h3 aria-live="polite">{link.from} <span aria-hidden="true">↔</span> {link.to}</h3>
       <p>{link.media} link from the saved Packet Tracer topology.</p>
       {stpAlternates?.has(link.id) && <p>Spanning tree keeps this link in reserve for VLAN 1 to prevent a loop.</p>}
       <dl className="pl-facts"><div><dt>{link.from}</dt><dd>{link.fromPort}</dd></div><div><dt>{link.to}</dt><dd>{link.toPort}</dd></div></dl>
       <div className="pl-inspector-actions"><button type="button" onClick={() => onSelect({kind:'device',id:link.from})}>Inspect {link.from}</button><button type="button" onClick={() => onSelect({kind:'device',id:link.to})}>Inspect {link.to}</button></div>
-    </aside>;
+    </div>;
   }
   const device = lab.devices.find(item => item.id === selection.id)!;
   const connections = lab.links.filter(link => link.from === device.id || link.to === device.id);
   const vlan = vlans?.get(device.id);
-  return <aside className="pl-inspector" aria-label="Device details">
-    <span className="pl-inspector-kicker">DEVICE DETAILS</span>
+  return <div className="pl-inspector">
     <h3 aria-live="polite">{device.id}</h3><p className="pl-device-type">{device.kind} · {device.model}{vlan && ` · VLAN ${vlan}`}{poweredOff.has(device.id) && ' · Off in demo'}</p>
     {(device.addresses.length > 0 || device.gateway) && <dl className="pl-facts">
       {device.addresses.map(address => <div key={`${address.ip}-${address.mask}`}><dt>Address</dt><dd>{address.ip}{address.mask ? ` · mask ${address.mask}` : ''}</dd></div>)}
@@ -147,13 +161,14 @@ function Inspector({lab, selection, vlans, poweredOff, stpAlternates, onSelect}:
       const port = link.from === device.id ? link.fromPort : link.toPort;
       return <li key={link.id}><button type="button" onClick={() => onSelect({kind:'link',id:link.id})}><strong>{other}</strong><span>{port}</span></button></li>;
     })}</ul>
-  </aside>;
+  </div>;
 }
 
 function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: () => void}) {
   const headingId = useId();
   const trafficHelpId = `${headingId}-traffic-help`;
   const [selection,setSelection] = useState<Selection>({kind:'device',id:lab.defaultDevice});
+  const [inspection, setInspection] = useState<{selection: Selection; trigger: DetailsTrigger} | null>(null);
   const [stepIndex,setStepIndex] = useState<number|null>(null);
   const [poweredOff, setPoweredOff] = useState<ReadonlySet<string>>(() => new Set());
   const [aclService, setAclService] = useState<AclService>('dns');
@@ -194,8 +209,10 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
   useLayoutEffect(() => {
     if (!document.hidden && (journey.playback.status === 'playing' || journey.playback.status === 'paused')) revealPacketJourney(journeyRef.current);
   }, [journey.playback.run, journey.playback.status]);
-  const select = (value: Selection) => {
+  const inspectDevice = (id: string, trigger: SVGElement) => setInspection({selection:{kind:'device',id},trigger});
+  const select = (value: Selection, trigger?: DetailsTrigger) => {
     if (value.kind === 'device' && !poweredOff.has(value.id)) journey.choose(value.id);
+    if (value.kind === 'link' && trigger) setInspection({selection:value,trigger});
     setSelection(value);
     setStepIndex(null);
   };
@@ -276,14 +293,20 @@ function PacketLabExplorer({lab, onJumpToRing}: {lab: PacketLab; onJumpToRing?: 
             <p className="pl-traffic-help" id={trafficHelpId}>{aclTrafficHelp[aclService]}</p>
           </div>}
           <NetworkLegend hasServer={lab.devices.some(device => device.kind === 'Server')}/>
-          <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} stpAlternates={stpAlternates} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select}/>
-          <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} stpAlternates={stpAlternates} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select} mobile/>
+          <DeviceDetailsHint target={selection.kind === 'device' ? selection.id : 'selected connection'} onInspect={trigger => setInspection({selection,trigger})}/>
+          <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} stpAlternates={stpAlternates} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select} onInspect={inspectDevice}/>
+          <TopologyGraph lab={lab} selection={selection} stepIndex={stepIndex} journey={journey} vlans={vlans} poweredOff={poweredOff} activeGateway={scenario?.activeRouter} stpAlternates={stpAlternates} translatingAt={frame?.change ? nat?.routerId : undefined} ospf={ospfMap} onSelect={select} onInspect={inspectDevice} mobile/>
           <PacketJourneyPlayback journey={journey} devices={journeyDevices} showPath={isVlanLab || isOspfLab || showingFailover} note={playbackNote} addresses={addresses} stepText={stepText} vlans={vlans}/>
         </div>
         <LabQuickCheck mission={lab.mission}/>
       </div>
-      <Inspector lab={lab} selection={selection} vlans={vlans} poweredOff={poweredOff} stpAlternates={stpAlternates} onSelect={select}/>
     </div>
+    {inspection && <DeviceDetailsDialog label={inspection.selection.kind === 'device' ? 'Device details' : 'Connection details'}
+      trigger={inspection.trigger} onClose={() => setInspection(null)} contentKey={`${inspection.selection.kind}:${inspection.selection.id}`}>
+      <Inspector key={`${inspection.selection.kind}:${inspection.selection.id}`} lab={lab} selection={inspection.selection} vlans={vlans}
+        poweredOff={poweredOff} stpAlternates={stpAlternates}
+        onSelect={value => setInspection(current => current && {...current,selection:value})}/>
+    </DeviceDetailsDialog>}
     <details className="pl-guide"><summary>Explore the saved configuration <span aria-hidden="true">+</span></summary><div className="pl-tour">
       <div aria-live="polite" aria-atomic="true"><strong>{step ? `${stepIndex! + 1} / ${lab.steps.length} · ${step.title}` : 'Configuration guide'}</strong><p>{step ? step.description : 'Explore the key settings and connections in this lab.'}</p></div>
       <div className="pl-tour-controls">{stepIndex === null ? <button type="button" onClick={() => goTo(0)}>Start guide</button> : <><button type="button" disabled={stepIndex === 0} onClick={() => goTo(stepIndex - 1)}>Previous</button><button type="button" disabled={stepIndex === lab.steps.length - 1} onClick={() => goTo(stepIndex + 1)}>Next</button><button type="button" onClick={() => {setStepIndex(null);setSelection({kind:'device',id:lab.defaultDevice});}}>Overview</button></>}</div>
