@@ -14,6 +14,7 @@ import { LabPanelButton } from './LabPanel';
 import { PacketJourneySetup } from './PacketJourney';
 import { ProjectCarousel } from './ProjectCarousel';
 import { PacketTransition } from './PacketTransition';
+import { ScrollMotion } from './ScrollMotion';
 import { SimulationCard } from './SimulationCard';
 import { CapstoneFlow, PoultryProphetCase, capstone } from './PoultryProphet';
 import { PACKET_TRANSITION_MS, selectPingEndpoint, type PingEndpoints } from './packetJourney';
@@ -763,6 +764,7 @@ function App(){
     <button type="button" className="skip-content" onClick={() => mainRef.current?.focus()}>Skip to content</button>
     <Header route={route}/>
     {page}
+    <ScrollMotion mainRef={mainRef} pageKey={pageIdentity(route)}/>
     {pendingPacket && <PacketTransition key={pendingPacket.id} onComplete={() => completePacketRef.current(pendingPacket.id)}/>}
     <footer>
       <div className="container footer-inner">

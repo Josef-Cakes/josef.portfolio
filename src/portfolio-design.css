@@ -105,16 +105,16 @@ h2.section-heading {
   width: 44px;
   height: 44px;
   place-items: center;
-  border: 1px solid var(--portfolio-line);
+  border: 0;
   border-radius: 4px;
-  background: var(--portfolio-paper);
+  background: transparent;
 }
-.contact-shortcuts img { display: block; }
+.contact-shortcuts img { display: block; width: 18px; height: 18px; object-fit: contain; }
 .contact-shortcuts a:focus-visible { outline-offset: 2px; }
-.contact-shortcuts a:active { border-color: var(--portfolio-accent); }
+.contact-shortcuts a:active { opacity: .7; }
 
 @media (hover:hover) and (pointer:fine) {
-  .contact-shortcuts a:hover { border-color: var(--portfolio-accent); background: var(--portfolio-highlight); }
+  .contact-shortcuts a:hover { opacity: .7; }
 }
 
 @media (min-width:850px) {
@@ -159,7 +159,7 @@ h2.section-heading {
     grid-auto-flow: row;
     gap: 14px;
   }
-  .contact-shortcuts a { width: 48px; height: 48px; background: var(--portfolio-surface); }
+  .contact-shortcuts a { width: 48px; height: 48px; }
 }
 
 @media (max-width:849px) {
@@ -178,7 +178,6 @@ h2.section-heading {
   .header nav { gap: 2px; }
   .header nav a { font-size: 11px; }
   .contact-shortcuts { gap: 2px; }
-  .contact-shortcuts a { border-color: transparent; }
 }
 
 @media (max-width:375px) {
