@@ -1,14 +1,20 @@
 :root {
-  --lab-canvas: #0b1420;
-  --lab-grid: #49657b50;
-  --lab-wire: #8195a9;
-  --lab-control-border: #7485a0;
-  --lab-active: var(--portfolio-accent);
-  --lab-backup: #efc58d;
-  --lab-transit: #91decf;
-  --lab-neutral-status: #c1b7bd;
-  --lab-danger: #ffa8ac;
-  --lab-danger-surface: #482730;
-  --lab-warning: #ffdb9b;
-  --lab-warning-surface: #443526;
+  --lab-canvas: #eee9dd;
+  --lab-grid: color-mix(in srgb, var(--portfolio-text) 17%, transparent);
+  --lab-wire: color-mix(in srgb, var(--portfolio-text) 83%, var(--lab-canvas));
+  --lab-control-border: var(--portfolio-strong-line);
+  --lab-neutral-status: var(--portfolio-text);
+
+  /* Keep route and packet colors consistent across each topology and its legend. */
+  --lab-active: #0f5387;
+  --lab-backup: #855212;
+  --lab-transit: #1d654f;
+  --lab-warning: #77500c;
+  --lab-warning-surface: #fbe5aa;
+  --lab-danger: #9a2f3b;
+  --lab-danger-surface: #ffe5e2;
+
+  --packet-request-ink: #fff7dc;
+  --packet-reply-ink: #f0fff7;
+  --packet-blocked-ink: #fff1ef;
 }

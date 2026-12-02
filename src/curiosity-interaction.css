@@ -1,30 +1,38 @@
 .hero-art.curiosity-orbit {
-  --skill-tile: #e8eef9;
-  --skill-ink: #233651;
-  border-color: var(--portfolio-line);
-  background: var(--portfolio-surface);
+  --skill-tile: var(--portfolio-logo-paper);
+  --skill-ink: var(--portfolio-ink);
+  width: min(100%, 505px);
+  padding: clamp(19px, 3vw, 34px);
+  border: 0;
+  background: transparent;
+  /* The rotating square extends beyond the padded area occupied by the controls. */
+  overflow: hidden;
+  overflow: clip;
 }
 
-.hero-art .persona-map::before {
-  position: absolute;
-  inset: -8px;
-  background: radial-gradient(circle, #65ceff30 0.65px, transparent 0.85px) center / 12px 12px;
-  mask-image: radial-gradient(circle, #000 36%, transparent 77%);
-  pointer-events: none;
-  content: '';
+.curiosity-orbit .persona-map {
+  --orbit-tilt: -7deg;
+  --orbit-depth: .91;
+  transform: rotate(var(--orbit-tilt)) scaleY(var(--orbit-depth));
 }
 
-.hero-art .persona-map .orbit { border-color: #4b5b75; }
+/* Undo the plane's tilt on each face so its text and hit area stay upright. */
+.persona-map .persona-core,
+.persona-map .persona-upright > * {
+  transform: translate(-50%, -50%) scaleY(calc(1 / var(--orbit-depth))) rotate(calc(-1 * var(--orbit-tilt)));
+}
+
+.hero-art .persona-map .orbit { border-color: var(--portfolio-strong-line); }
 
 .hero-art .persona-core {
-  border-color: #7697ca;
+  border-color: var(--portfolio-accent);
   background: var(--portfolio-highlight);
   color: var(--portfolio-ink);
-  box-shadow: 0 0 0 clamp(5px, 2.1cqw, 11px) #27364d;
+  box-shadow: 0 0 0 clamp(5px, 2.1cqw, 11px) var(--portfolio-tint);
 }
 
 .hero-art .persona-icon {
-  border-color: #58749d;
+  border-color: var(--portfolio-strong-line);
   background: var(--portfolio-tint);
   color: var(--portfolio-accent);
 }
@@ -33,7 +41,7 @@
 
 .hero-art .persona-skill {
   padding: 0;
-  border-color: #8194ae;
+  border-color: var(--portfolio-strong-line);
   background: var(--skill-tile);
   color: var(--skill-ink);
   cursor: pointer;
@@ -53,7 +61,7 @@
   padding-inline: 4px;
   aspect-ratio: auto;
   border-radius: 999px;
-  font: 750 clamp(9px, 2.9cqw, 11px)/1 'DM Sans', Arial, sans-serif;
+  font: 750 clamp(9px, 2.9cqw, 11px)/1 var(--portfolio-font-sans);
   white-space: nowrap;
 }
 
@@ -100,23 +108,23 @@
   align-items: start;
   gap: 6px;
   padding: 10px 5px 10px 12px;
-  border: 1px solid #58749d;
+  border: 1px solid var(--portfolio-strong-line);
   border-radius: 12px;
   background: var(--portfolio-tint);
   color: var(--portfolio-ink);
-  box-shadow: 0 6px 20px #0a0d14a6;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--portfolio-ink) 17%, transparent);
   pointer-events: auto;
   scroll-margin-block: 80px 14px;
 }
 
 .persona-detail strong {
-  font: 750 15px/1.3 Manrope, sans-serif;
+  font: 750 15px/1.3 var(--portfolio-font-sans);
 }
 
 .persona-detail p {
   margin: 3px 0 0;
   color: var(--portfolio-text);
-  font: 500 13px/1.44 'DM Sans', sans-serif;
+  font: 500 13px/1.44 var(--portfolio-font-sans);
 }
 
 .persona-project-link {
@@ -162,8 +170,8 @@
 @media (hover: hover) and (pointer: fine) {
   .hero-art .persona-skill:hover:not(:active, [aria-expanded='true']) {
     border-color: var(--portfolio-accent);
-    background: var(--portfolio-ink);
-    box-shadow: 0 0 0 2px #516990;
+    background: var(--skill-tile);
+    box-shadow: 0 0 0 2px var(--portfolio-accent);
   }
   .persona-detail-close:hover { background: var(--portfolio-highlight); }
 }

@@ -1,0 +1,108 @@
+.project-carousel {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.project-carousel-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 4px;
+  margin-bottom: 8px;
+}
+
+/* Reserve the row before measuring overflow so history can restore the same scroll position. */
+.project-carousel-controls[data-overflowing='false'] {
+  visibility: hidden;
+}
+
+.project-carousel-controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--portfolio-line);
+  border-radius: var(--portfolio-panel-radius);
+  background: var(--portfolio-surface);
+  color: var(--portfolio-accent);
+  cursor: pointer;
+}
+
+.project-carousel-controls button[aria-disabled='true'] {
+  color: var(--portfolio-text);
+  opacity: .5;
+  cursor: default;
+}
+
+.project-carousel-controls button:focus-visible {
+  outline: 2px solid var(--portfolio-focus);
+  outline-offset: 2px;
+}
+
+.project-carousel-controls svg {
+  width: 19px;
+  height: 19px;
+  pointer-events: none;
+}
+
+.project-carousel-track {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(232px, 29%, 276px);
+  gap: 14px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 4px 4px 10px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-padding-inline: 4px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: var(--portfolio-line) transparent;
+  list-style: none;
+}
+
+.project-carousel-track:focus-visible {
+  outline: 2px solid var(--portfolio-focus);
+  outline-offset: -2px;
+}
+
+.project-carousel-slide {
+  display: flex;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.project-carousel-slide > * {
+  width: 100%;
+}
+
+@media (hover: hover) {
+  .project-carousel-controls button:not([aria-disabled='true']):hover {
+    background: var(--portfolio-highlight);
+  }
+}
+
+@media (max-width: 700px) {
+  .project-carousel-track {
+    grid-auto-columns: min(84%, 276px);
+    gap: 12px;
+  }
+
+  .project-carousel-controls {
+    margin-bottom: 4px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .project-carousel-track {
+    grid-auto-columns: calc((100% - 42px) / 4);
+  }
+
+  .project-carousel-controls[data-fits-wide='true'] {
+    display: none;
+  }
+}

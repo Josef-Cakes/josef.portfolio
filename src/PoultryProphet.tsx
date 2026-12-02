@@ -35,6 +35,7 @@ export function CapstoneFlow({interactive = false}: {interactive?: boolean}) {
 
 function OfflineWalkthrough() {
   const [synced, setSynced] = useState(false);
+  const proofId = useId();
 
   return <section className="capstone-case-section capstone-offline" aria-labelledby="capstone-offline-title">
     <div className="capstone-offline-copy">
@@ -44,12 +45,12 @@ function OfflineWalkthrough() {
         <strong>{synced ? 'Delivery confirmed' : 'Pending sync'}</strong>
         <span>{synced ? 'The app confirms the submission was sent. In this test, the manager found one matching event.' : 'The observation stays queued on the phone, even after reloading the app.'}</span>
       </p>
-      <button type="button" className="capstone-sync-button" onClick={() => setSynced(current => !current)}>
+      <button type="button" className="capstone-sync-button" aria-controls={proofId} onClick={() => setSynced(current => !current)}>
         {synced ? 'Show offline state' : 'Show reconnect result'}
       </button>
     </div>
     <figure className="capstone-proof">
-      <div className="capstone-proof-window" data-synced={synced}>
+      <div className="capstone-proof-window" id={proofId} data-synced={synced}>
         <img src={offlineEvidence} width={1205} height={2060} decoding="async"
           alt={synced ? 'The Android app confirms delivery, and the observation appears in Recent activity.' : 'The Android app is offline and the saved observation shows Pending sync.'}/>
       </div>
@@ -60,17 +61,19 @@ function OfflineWalkthrough() {
 
 export function PoultryProphetCase({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
   return <main className="capstone-case" id="poultry-prophet" ref={mainRef} tabIndex={-1}>
-    <div className="container capstone-case-inner">
-      <a className="back" href="#projects/software"><span aria-hidden="true">←</span> Software projects</a>
-      <header className="capstone-case-heading">
+    <header className="page-entry">
+      <div className="container capstone-case-heading">
+        <a className="page-back" href="#projects/software"><span aria-hidden="true">←</span> Software projects</a>
         <p className="project-role">{capstone.label}</p>
-        <h1>{capstone.title}<span className="period">.</span></h1>
+        <h1 className="page-heading">{capstone.title}<span className="period">.</span></h1>
         <p>{capstone.summary} Handlers record observations on a phone, and managers can review batches remotely.</p>
-      </header>
+      </div>
+    </header>
+    <div className="container">
       <OfflineWalkthrough/>
       <section className="capstone-case-section capstone-case-build" aria-labelledby="capstone-build-title">
         <div>
-          <h2 id="capstone-build-title">How I built it</h2>
+          <h2 id="capstone-build-title">How we built it</h2>
           <p>We used an installable Next.js PWA to make supported updates available offline. I packaged the Spring Boot API with Docker. The API connects the app to the PostgreSQL records used for batch review.</p>
         </div>
         <div>

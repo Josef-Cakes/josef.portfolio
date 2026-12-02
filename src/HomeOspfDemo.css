@@ -1,9 +1,9 @@
 .home-ospf {
   min-width: 0;
   width: 100%;
-  padding: clamp(14px, 3vw, 24px);
+  padding: var(--portfolio-panel-pad);
   border: 1px solid var(--portfolio-line);
-  border-radius: 6px;
+  border-radius: var(--portfolio-panel-radius);
   background: var(--portfolio-surface);
   color: var(--portfolio-ink);
 }
@@ -28,7 +28,7 @@
   overflow: hidden;
   margin-top: 12px;
   background-color: var(--lab-canvas);
-  background-image: linear-gradient(#65ceff14 1px, transparent 1px), linear-gradient(90deg, #65ceff14 1px, transparent 1px);
+  background-image: linear-gradient(var(--lab-grid) 1px, transparent 1px), linear-gradient(90deg, var(--lab-grid) 1px, transparent 1px);
   background-size: 20px 20px;
   background-position: center;
 }
@@ -41,9 +41,9 @@
   vector-effect: non-scaling-stroke;
 }
 
-.home-ospf-link[data-state='active'] { stroke: var(--portfolio-accent); stroke-width: 2.5px; }
+.home-ospf-link[data-state='active'] { stroke: var(--lab-active); stroke-width: 2.5px; }
 .home-ospf-link[data-state='backup'] { stroke: var(--lab-backup); stroke-dasharray: 5 5; }
-.home-ospf-link[data-state='down'] { stroke-dasharray: 2 7; }
+.home-ospf-link[data-state='down'] { stroke: var(--lab-danger); stroke-dasharray: 2 7; }
 
 .home-ospf-router circle {
   fill: var(--portfolio-highlight);
@@ -57,8 +57,8 @@
   font: 700 16px ui-monospace, monospace;
 }
 
-.home-ospf-outage circle { fill: var(--lab-canvas); stroke: var(--lab-backup); }
-.home-ospf-outage path { fill: none; stroke: var(--lab-backup); stroke-width: 2; stroke-linecap: round; }
+.home-ospf-outage circle { fill: var(--lab-danger-surface); stroke: var(--lab-danger); }
+.home-ospf-outage path { fill: none; stroke: var(--lab-danger); stroke-width: 2; stroke-linecap: round; }
 
 .home-ospf-routes {
   display: grid;
@@ -72,8 +72,9 @@
 .home-ospf-routes li { display: grid; align-content: start; gap: 1px; min-width: 0; }
 .home-ospf-routes strong { font-size: .875rem; }
 .home-ospf-routes span { color: var(--portfolio-text); font-size: .75rem; font-variant-numeric: tabular-nums; }
-.home-ospf-routes [data-state='active'] strong { color: var(--portfolio-accent); }
+.home-ospf-routes [data-state='active'] strong { color: var(--lab-active); }
 .home-ospf-routes [data-state='backup'] strong { color: var(--lab-backup); }
+.home-ospf-routes [data-state='down'] strong { color: var(--lab-danger); }
 
 .home-ospf-status { margin: 9px 0 0; }
 
@@ -108,6 +109,26 @@
 .home-ospf-actions a { color: var(--portfolio-accent); }
 .home-ospf-actions :is(a, button):focus-visible { outline: 2px solid var(--portfolio-focus); outline-offset: 3px; }
 
+@media (min-width: 780px) {
+  .home-ospf {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-areas:
+      "heading diagram"
+      "routes diagram"
+      "status diagram"
+      "actions diagram";
+    align-items: center;
+    column-gap: clamp(24px, 4vw, 52px);
+  }
+
+  .home-ospf-heading { grid-area: heading; }
+  .home-ospf-routes { grid-area: routes; }
+  .home-ospf-status { grid-area: status; min-block-size: 2.76em; align-content: center; }
+  .home-ospf-actions { grid-area: actions; }
+  .home-ospf-diagram { grid-area: diagram; margin-top: 0; }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .home-ospf-actions button:hover { background: var(--portfolio-action-hover); }
   .home-ospf-actions a:hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -115,9 +136,8 @@
 
 @media (max-width: 700px) {
   .home-ospf {
-    padding: 16px 0 0;
+    padding: 0;
     border: 0;
-    border-top: 1px solid var(--portfolio-line);
     border-radius: 0;
     background: transparent;
   }

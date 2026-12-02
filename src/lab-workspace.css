@@ -1,0 +1,247 @@
+/* Keep the working surface in view. The title can wrap or grow with the user's text size. */
+.lab-page-entry .lab-page-entry-inner {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2vw, 26px);
+  padding-block: 10px;
+}
+.lab-page-entry .page-back {
+  flex: none;
+  gap: 7px;
+  margin: 0;
+}
+.lab-page-entry .lab-title-block {
+  min-width: 0;
+  padding-inline-start: clamp(12px, 2vw, 26px);
+  border-inline-start: 1px solid var(--portfolio-line);
+}
+.lab-title-block h1.page-heading {
+  max-width: none;
+  margin: 0;
+  font-size: clamp(1.18rem, 2.1vw, 1.85rem);
+  line-height: 1.13;
+  text-wrap: initial;
+}
+.lab-title-block .pl-lab-meta {
+  margin-top: 3px;
+  gap: 3px 10px;
+  font-size: .75rem;
+  line-height: 1.3;
+}
+.lab-title-block .pl-lab-topic { font-size: .68rem; }
+
+.lab-workspace {
+  --lab-frame-space: clamp(8px, 1.5vh, 14px);
+  --lab-stage-min: 9rem;
+  display: grid;
+  grid-template: "toolbar" auto "stage" minmax(var(--lab-stage-min), 1fr) "feedback" auto "tools" auto / minmax(0, 1fr);
+  min-width: 0;
+  min-height: min-content;
+  height: calc(100vh - var(--portfolio-header-height) - var(--lab-heading-height, 74px) - 2 * var(--lab-frame-space));
+  height: min(50rem, calc(100svh - var(--portfolio-header-height) - var(--lab-heading-height, 74px) - 2 * var(--lab-frame-space) - env(safe-area-inset-bottom, 0px)));
+  margin-block: var(--lab-frame-space);
+  border: 1px solid var(--portfolio-line);
+  border-radius: var(--portfolio-panel-radius);
+  background: var(--portfolio-surface);
+  color: var(--portfolio-ink);
+}
+.lab-toolbar { grid-area: toolbar; min-width: 0; padding: 7px 12px; }
+.lab-stage {
+  grid-area: stage;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  border-block: 1px solid var(--portfolio-line);
+  background: var(--lab-canvas);
+}
+.lab-feedback { grid-area: feedback; min-width: 0; }
+.lab-tools {
+  grid-area: tools;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+  padding: 5px 12px;
+  border-top: 1px solid var(--portfolio-line);
+}
+.lab-workspace .packet-journey-setup { display: block; margin: 0; padding: 0; border: 0; background: transparent; }
+.lab-workspace .packet-journey-endpoints {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 7px;
+}
+.lab-workspace .packet-journey-endpoints label {
+  display: grid;
+  align-items: start;
+  min-width: 0;
+  gap: 2px;
+  font: 700 .76rem/1.25 var(--portfolio-font-sans);
+  color: var(--portfolio-text);
+}
+.lab-workspace .packet-journey-endpoints select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 7px;
+  border: 1px solid var(--lab-control-border);
+  border-radius: 5px;
+  background: var(--portfolio-tint);
+  color: var(--portfolio-ink);
+  font: 600 1rem/1.25 var(--portfolio-font-sans);
+}
+.lab-workspace .packet-journey-endpoints > span { align-self: end; color: var(--portfolio-text); }
+
+.lab-clear, .lab-panel-button {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--portfolio-accent);
+  font: 700 .83rem/1.2 var(--portfolio-font-sans);
+  cursor: pointer;
+}
+.lab-clear:disabled { color: var(--portfolio-text); opacity: .6; cursor: default; }
+.lab-panel-content { padding: 16px; }
+.lab-panel-content > :first-child { margin-top: 0; }
+.lab-panel-content > :last-child { margin-bottom: 0; }
+.lab-panel-content p { color: var(--portfolio-text); font: 500 .94rem/1.55 var(--portfolio-font-sans); }
+.lab-panel-content h3 { font: 700 1.14rem/1.25 var(--portfolio-font-sans); }
+
+.lab-feedback .packet-playback {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 4px 12px 6px;
+  border: 0;
+  background: transparent;
+}
+.lab-feedback .packet-playback-top { min-height: 24px; gap: 8px; justify-content: flex-start; }
+.lab-feedback .packet-journey-kicker {
+  font: 700 .89rem/1.3 var(--portfolio-font-sans);
+  letter-spacing: 0;
+  color: var(--portfolio-ink);
+}
+.lab-feedback .packet-playback-state {
+  font: 600 .7rem/1.3 var(--portfolio-font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.lab-feedback .lab-info-button {
+  margin-inline-start: auto;
+  padding: 0;
+}
+.lab-feedback .packet-process { margin-block: 2px 4px; }
+.lab-feedback .packet-playback-detail,
+.lab-feedback .packet-playback.is-vlan .packet-playback-detail {
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.lab-feedback .packet-playback-detail p {
+  margin: 0;
+  padding: 0;
+  color: var(--portfolio-text);
+  font-size: .85rem;
+  line-height: 1.3;
+  font-weight: 550;
+}
+.lab-feedback .packet-playback-detail button { min-width: 52px; padding-inline: 9px; }
+.lab-feedback .packet-addresses { padding: 0; border: 0; background: transparent; }
+.lab-feedback .packet-addresses dl { margin: 2px 0 4px; gap: 6px; }
+.lab-feedback .packet-addresses dl div { padding: 3px 7px; }
+.lab-feedback .packet-addresses dd { margin: 0; font-size: .81rem; }
+.lab-feedback .packet-addresses dt { font-size: .68rem; }
+.packet-context { display: none; }
+@media (min-width: 850px) and (min-height: 650px) {
+  .packet-context {
+    display: grid;
+    gap: 12px;
+    margin-top: 10px;
+    padding-top: 14px;
+    border-top: 1px solid var(--portfolio-line);
+  }
+  .packet-context h3 { margin: 0 0 4px; color: var(--portfolio-ink); font-size: .8rem; }
+  .packet-context p { margin: 0; color: var(--portfolio-text); font-size: .85rem; line-height: 1.45; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .lab-panel-button:hover, .lab-clear:enabled:hover { background: var(--portfolio-highlight); color: var(--portfolio-ink); }
+}
+
+@media (min-width: 850px), (min-width: 580px) and (max-height: 500px) {
+  .lab-workspace {
+    /* The diagram uses the screen height. The controls form their own content-sized card. */
+    grid-template:
+      "stage toolbar" auto
+      "stage feedback" auto
+      "stage tools" auto
+      "stage ." minmax(0, 1fr) / minmax(0, 1fr) clamp(18.75rem, 32%, 24rem);
+    column-gap: clamp(10px, 1.3vw, 20px);
+    min-height: auto;
+    border: 0;
+    background: transparent;
+  }
+  .lab-stage {
+    border: 1px solid var(--portfolio-line);
+    border-radius: var(--portfolio-panel-radius);
+    overflow: clip;
+  }
+  .lab-toolbar, .lab-feedback, .lab-tools {
+    background: var(--portfolio-surface);
+    border-inline: 1px solid var(--portfolio-line);
+  }
+  .lab-toolbar {
+    padding: 14px;
+    border-block: 1px solid var(--portfolio-line);
+    border-radius: var(--portfolio-panel-radius) var(--portfolio-panel-radius) 0 0;
+  }
+  .lab-workspace .packet-journey-endpoints select { background: var(--portfolio-surface); }
+  .lab-feedback .packet-playback { padding: 4px 14px 8px; }
+  .lab-feedback .packet-process { margin-block: 2px 6px; }
+  .lab-tools {
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--portfolio-line);
+    border-radius: 0 0 var(--portfolio-panel-radius) var(--portfolio-panel-radius);
+  }
+}
+@media (max-width: 700px) {
+  .lab-page-entry .lab-page-entry-inner { gap: 6px; padding-block: 6px; }
+  .lab-page-entry .lab-title-block { padding: 0; border: 0; }
+  .lab-page-entry .page-back { justify-content: center; min-width: 44px; margin-left: -6px; }
+  .lab-page-entry .page-back span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lab-title-block .pl-lab-topic { display: none; }
+  .lab-title-block .pl-lab-meta { font-size: .71rem; }
+  .detail-page > .container, .lab-page-entry > .container { width: calc(100% - 20px); }
+}
+@media (max-height: 650px) {
+  .lab-workspace { --lab-frame-space: 4px; }
+  .lab-toolbar { padding: 5px 8px; }
+  .lab-tools { padding: 2px 8px; }
+  .lab-feedback .packet-playback { padding: 2px 8px; }
+  .lab-feedback .packet-process { margin-block: 0 3px; }
+}
+@media (max-width: 460px) and (max-height: 650px) {
+  .lab-site-header .header-inner { height: 47px; min-height: 47px; padding-block: 0; }
+  .detail-page { --portfolio-header-height: calc(48px + env(safe-area-inset-top, 0px)); }
+  .lab-page-entry .lab-page-entry-inner { padding-block: 1px; }
+  .lab-title-block h1.page-heading { font-size: 1.06rem; }
+  .lab-title-block .pl-lab-meta { margin-top: 1px; font-size: .68rem; }
+}
+@media (min-width: 580px) and (max-height: 500px) {
+  .lab-workspace { grid-template-columns: minmax(0, 1fr) clamp(300px, 47%, 360px); }
+  .lab-site-header .header-inner { height: 47px; min-height: 47px; padding-block: 0; }
+  .detail-page { --portfolio-header-height: calc(48px + env(safe-area-inset-top, 0px)); }
+  .lab-page-entry .lab-page-entry-inner { padding-block: 2px; }
+  .lab-title-block h1.page-heading { font-size: 1.05rem; }
+  .lab-title-block .pl-lab-meta { margin-top: 0; }
+  .detail-page > .container, .lab-page-entry > .container { width: calc(100% - 20px); }
+  .lab-tools { padding-block: 0; }
+  .lab-feedback .packet-playback-detail { min-height: 36px; }
+}

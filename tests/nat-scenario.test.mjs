@@ -55,3 +55,61 @@ test('translation needs a matching source ACL and the configured inside and outs
   assert.equal(buildNatScenario(replaceConfig('ip nat outside', 'ip nat inside'), links, example), null);
   assert.equal(buildNatScenario(replaceConfig('ip address 203.0.113.1 255.255.255.252', 'ip address 203.0.113.9 255.255.255.252'), links, example).outsideIp, '203.0.113.9');
 });
+
+test('the inside-to-upstream-router request receives the interface PAT translation', () => {
+  const request = path('PC1', 'INTERNET');
+  const result = buildNatScenario(devices, links, request);
+  assert.equal(result.destinationIp, '203.0.113.2');
+  assert.equal(result.outsideIp, '203.0.113.1');
+  assert.deepEqual(result.frames.map(frame => [frame.sourceIp, frame.destinationIp]), [
+    ['172.16.0.1', '203.0.113.2'],
+    ['172.16.0.1', '203.0.113.2'],
+    ['203.0.113.1', '203.0.113.2'],
+    ['203.0.113.2', '203.0.113.1'],
+    ['203.0.113.2', '172.16.0.1'],
+    ['203.0.113.2', '172.16.0.1'],
+  ]);
+});
+
+test('outside-initiated requests stop at INTERNET where no private-subnet route is saved', async () => {
+  const {buildNatJourney} = await loadModel('natScenario');
+  for (const source of ['INTERNET', '8.8.8.8']) {
+    for (const target of ['PC1', 'PC2', 'PC3']) {
+      const result = buildNatJourney(devices, links, path(source, target));
+      assert.equal(result.natBlock.deviceId, 'INTERNET', source + ' → ' + target);
+      assert.match(result.natBlock.reason, /no saved route/);
+      const last = result.natBlock.segments.at(-1);
+      assert.equal(last.from, 'INTERNET');
+      assert.equal(last.to, 'INTERNET');
+      assert.equal(last.phase, 'request');
+      assert.equal(buildNatScenario(devices, links, result), null);
+    }
+  }
+});
+
+test('the outside source is not blocked by NAT merely because it initiates a request', async () => {
+  const {buildNatJourney} = await loadModel('natScenario');
+  const outside = path('8.8.8.8', 'PC1');
+  const routedDevices = devices.map(device => device.id === 'INTERNET'
+    ? {...device, config:[...device.config, 'ip route 172.16.0.0 255.255.255.0 203.0.113.1']}
+    : device);
+  assert.equal(buildNatJourney(routedDevices, links, outside), outside);
+  assert.equal(buildNatJourney(devices, links, path('8.8.8.8', 'R1')).natBlock, undefined);
+});
+
+test('all selectable NAT-lab endpoint pairs keep the saved route and translation boundary', async () => {
+  const {buildNatJourney} = await loadModel('natScenario');
+  const endpoints = ['PC1', 'PC2', 'PC3', 'R1', 'INTERNET', '8.8.8.8'];
+  for (const source of endpoints) {
+    for (const destination of endpoints) {
+      if (source === destination) continue;
+      const result = buildNatJourney(devices, links, path(source, destination));
+      const fromOutside = ['INTERNET', '8.8.8.8'].includes(source);
+      const toInsidePc = destination.startsWith('PC');
+      assert.equal(Boolean(result.natBlock), fromOutside && toInsidePc, source + ' → ' + destination);
+      const fromInsidePc = source.startsWith('PC');
+      const toOutside = ['INTERNET', '8.8.8.8'].includes(destination);
+      assert.equal(Boolean(buildNatScenario(devices, links, result)), fromInsidePc && toOutside, source + ' → ' + destination);
+    }
+  }
+});

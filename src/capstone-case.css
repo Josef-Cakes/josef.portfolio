@@ -2,20 +2,27 @@
   padding-bottom: clamp(42px, 7vw, 90px);
 }
 
-.capstone-case-inner { max-width: 1060px; }
-.capstone-case .back { display: inline-flex; min-height: 44px; margin: 16px 0 19px; color: var(--portfolio-accent); }
-.capstone-case-heading { padding-bottom: clamp(24px, 4vw, 42px); }
+.capstone-case-heading { padding-block: clamp(8px, 1.6vw, 20px) clamp(24px, 4vw, 42px); }
+.capstone-case-heading .page-back { margin-bottom: 9px; }
 .capstone-case-heading .project-role { margin: 0; color: var(--portfolio-accent); }
-.capstone-case h1 { margin: 8px 0 13px; font: 800 clamp(2.4rem, 7vw, 5rem)/1.04 Manrope, Arial, sans-serif; letter-spacing: -.06em; text-wrap: balance; }
-.capstone-case h2 { margin: 0 0 9px; font: 750 clamp(1.4rem, 3.6vw, 2.2rem)/1.12 Manrope, Arial, sans-serif; letter-spacing: -.035em; }
+.capstone-case-heading .page-heading { margin-block: 8px 12px; }
+.capstone-case h2 { margin: 0 0 9px; font: 750 clamp(1.55rem, 4vw, 2.65rem)/1.15 var(--portfolio-font-sans); letter-spacing: -.04em; }
 .capstone-case p:not(.project-role) { max-width: 58ch; margin: 0; color: var(--portfolio-text); line-height: 1.55; }
-.capstone-case-section { padding-block: clamp(20px, 4vw, 38px); border-top: 1px solid var(--portfolio-line); }
+.capstone-case-section { max-width: 1060px; padding-block: clamp(20px, 4vw, 38px); border-top: 1px solid var(--portfolio-line); }
+.capstone-case-section:first-child { border-top: 0; }
 .capstone-offline, .capstone-case-build { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .90fr); align-items: start; gap: clamp(20px, 6vw, 72px); }
 .capstone-offline-copy { min-width: 0; }
-.capstone-case p.capstone-sync-explanation { display: grid; align-content: start; gap: 4px; min-block-size: 6.3em; margin-top: 16px; border-left: 2px solid var(--portfolio-accent); padding-inline-start: 12px; font-size: 14px; }
+.capstone-case p.capstone-sync-explanation { display: grid; align-content: start; gap: 4px; min-block-size: 5em; margin-top: 16px; border-left: 2px solid var(--portfolio-accent); padding-inline-start: 12px; font-size: 14px; }
 .capstone-sync-explanation strong { color: var(--portfolio-accent); }
-.capstone-sync-button { min-height: 44px; margin-top: 10px; padding: 8px 12px; border: 0; border-radius: 4px; background: var(--portfolio-action); color: var(--portfolio-action-ink); font-size: 14px; font-weight: 750; text-align: left; cursor: pointer; }
-.capstone-proof { width: min(100%, 325px); margin: 0; }
+.capstone-sync-button { min-height: 44px; margin-top: 12px; padding: 8px 13px; border: 0; border-radius: var(--portfolio-panel-radius, 6px); background: var(--portfolio-action); color: var(--portfolio-action-ink); font-size: 14px; font-weight: 750; text-align: left; cursor: pointer; }
+.capstone-proof {
+  width: min(100%, 354px);
+  margin: 0;
+  border: 1px solid var(--portfolio-line);
+  border-radius: var(--portfolio-panel-radius, 8px);
+  overflow: hidden;
+  background: var(--portfolio-surface);
+}
 .capstone-proof-window {
   /* Render a single viewport from the original, unretouched four-panel test capture. */
   --capture-width: 1205;
@@ -26,7 +33,6 @@
   position: relative;
   aspect-ratio: var(--crop-width) / var(--crop-height);
   overflow: hidden;
-  border-radius: 6px;
   background: #fff;
 }
 .capstone-proof-window[data-synced=true] { --crop-top: 1039; }
@@ -38,7 +44,7 @@
   height: auto;
   max-width: none;
 }
-.capstone-proof figcaption { margin-top: 9px; color: var(--portfolio-text); font-size: 13px; line-height: 1.45; }
+.capstone-proof figcaption { padding: 10px 12px 2px; color: var(--portfolio-text); font-size: 13px; line-height: 1.45; }
 .capstone-proof figcaption a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--portfolio-accent); text-decoration: underline; text-underline-offset: 3px; }
 
 @media (hover:hover) and (pointer:fine) {
@@ -46,7 +52,7 @@
 }
 
 @media(max-width:700px) {
-  .capstone-case .back { margin-block: 6px 14px; }
-  .capstone-case h1 { font-size: clamp(2.3rem, 10vw, 3.6rem); }
+  .capstone-case-heading > p:last-child { font-size: 15px; }
   .capstone-offline, .capstone-case-build { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .capstone-case p.capstone-sync-explanation { min-block-size: 6.3em; }
 }

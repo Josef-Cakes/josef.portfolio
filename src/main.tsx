@@ -3,20 +3,27 @@ import { createRoot } from 'react-dom/client';
 import labs from './data/labs.json';
 import packetLabs from './data/packet-labs.json';
 import citUniversitySeal from './assets/cit-university-seal.png';
+import gmailContactIcon from './assets/contact/gmail.png';
+import linkedInContactIcon from './assets/contact/linkedin.png';
 import { OspfPreview, OspfTopology } from './OspfTopology';
 import { NetworkDeviceIcon } from './NetworkSymbols';
 import { CuriosityOrbit } from './CuriosityOrbit';
 import { HomeOspfDemo } from './HomeOspfDemo';
-import { PacketLabCard, PacketLabDetail, type PacketLab } from './PacketLab';
+import { LabPageHeading, PacketLabCard, PacketLabDetail, type PacketLab } from './PacketLab';
+import { LabPanelButton } from './LabPanel';
+import { PacketJourneySetup } from './PacketJourney';
+import { ProjectCarousel } from './ProjectCarousel';
+import { PacketTransition } from './PacketTransition';
+import { SimulationCard } from './SimulationCard';
 import { CapstoneFlow, PoultryProphetCase, capstone } from './PoultryProphet';
-import { revealPacketJourney } from './PacketJourney';
-import { PACKET_TRANSITION_MS } from './packetJourney';
+import { PACKET_TRANSITION_MS, selectPingEndpoint, type PingEndpoints } from './packetJourney';
 import { exampleHref, poultryProphetHref, resolvePortfolioRoute, type PortfolioRoute } from './portfolioRoutes';
 import './style.css';
 import './interactions.css';
 import './presentation.css';
 import './projects-page.css';
 import './portfolio-design.css';
+import './lab-workspace.css';
 
 type Lab = typeof labs[number];
 
@@ -33,7 +40,7 @@ function Icon({name, size = 20}: {name: string; size?: number}) {
 
 function Diagram({variant='campus', large=false}: {variant?: string; large?: boolean}) {
   const labels = variant === 'branch' ? ['SITE A','WAN LINK','SITE B'] : variant === 'monitor' ? ['GATEWAY','MONITOR','SERVER'] : ['ADMIN','STUDENTS','FACULTY'];
-  return <div className={'diagram '+(large?'diagram-large':'')} role="img" aria-label={`Illustrative ${variant} network topology placeholder`}>
+  return <div className={'diagram '+(large?'diagram-large':'')} role="img" aria-label={`Illustrative ${variant} network topology`}>
     <div className="diagram-top"><span>TOPOLOGY / {variant.toUpperCase()}</span><span>ILLUSTRATIVE</span></div>
     <svg viewBox="0 0 640 300" aria-hidden="true" className="network-svg">
       <defs><pattern id={'grid-'+variant} width="24" height="24" patternUnits="userSpaceOnUse"><path d="M 24 0 L 0 0 0 24" fill="none" stroke="var(--portfolio-line)" strokeWidth=".55"/></pattern></defs>
@@ -48,84 +55,162 @@ function Diagram({variant='campus', large=false}: {variant?: string; large?: boo
   </div>
 }
 
+const examplePingSteps = [
+  'Assume the destination’s MAC is not cached.',
+  'The source sends an ARP broadcast to the switch.',
+  'The switch floods the request to the other hosts.',
+  'The matching host replies with its MAC address.',
+  'The source sends an ICMP echo request.',
+  'The destination prepares an echo reply.',
+  'The echo reply travels back.',
+  'The example exchange is complete.',
+];
+const exampleHostPositions = [130, 320, 510];
+
+type ExamplePlayback = {status: 'idle' | 'playing' | 'paused' | 'complete'; step: number; run: number};
+
 function InteractiveRoute({lab}: {lab: Lab}) {
-  const [source,setSource]=useState<number|null>(null);
-  const [destination,setDestination]=useState<number|null>(null);
-  const [active,setActive]=useState<number>(-1);
-  const [running,setRunning]=useState(false);
-  const [status,setStatus]=useState('Click a PC to choose the source, then click another PC to ping it.');
-  const labels=lab.diagram==='campus'?['ADMIN','STUDENTS','FACULTY']:lab.diagram==='branch'?['PC 1','PC 2','PC 3']:['CLIENT','MONITOR','SERVER'];
-  const steps=['The source checks its ARP cache.','It broadcasts an ARP request.','The destination replies with its MAC address.','The source sends an ICMP echo request.','The destination prepares an echo reply.','The echo reply travels back.','The example exchange is complete.'];
-  const timers=useRef<number[]>([]);
-  const visualRef=useRef<HTMLDivElement>(null);
-  useEffect(()=>()=>timers.current.forEach(window.clearTimeout),[]);
-  const runPing=(from:number,to:number)=>{
-    timers.current.forEach(window.clearTimeout);timers.current=[];setDestination(to);setActive(-1);setRunning(true);setStatus(`Simulating ping: ${labels[from]} → ${labels[to]}`);
-    steps.forEach((step,index)=>{const id=window.setTimeout(()=>{setActive(index);setStatus(step);if(index===steps.length-1)setRunning(false);},index*PACKET_TRANSITION_MS);timers.current.push(id);});
-    revealPacketJourney(visualRef.current);
-  };
-  const choose=(host:number)=>{
-    if(running)return;
-    if(source===null){setSource(host);setDestination(null);setActive(-1);setStatus(`Source selected: ${labels[host]}. Choose a different PC as the ping destination.`);return;}
-    if(host===source){setSource(null);setDestination(null);setActive(-1);setStatus('Selection cleared. Click a source PC, then another PC.');return;}
-    runPing(source,host);
-  };
-  const sourceX=source===null?130:[130,320,510][source];
-  const destinationX=destination===null?510:[130,320,510][destination];
-  const packetPath=active===1?`M ${sourceX} 202 L ${sourceX} 146 L 320 146 L 320 91`:active===2||active===5?`M ${destinationX} 202 L ${destinationX} 146 L 320 146 L ${sourceX} 146 L ${sourceX} 202`:`M ${sourceX} 202 L ${sourceX} 146 L 320 146 L ${destinationX} 146 L ${destinationX} 202`;
-  return <section className="packet-demo" aria-label="Interactive packet walkthrough">
-    <div className="packet-demo-head"><div><span className="eyebrow">TRY THE TOPOLOGY</span><h2>Follow a packet<span className="period">.</span></h2></div><span className="local-badge">RUNS IN YOUR BROWSER · NOT SAVED</span></div>
-    <p className="packet-instructions">Select two PCs to watch an example exchange.</p>
-    <div className="packet-visual" ref={visualRef}>
-    <div className="interactive-topology">
-      <div className="diagram-top"><span>TOPOLOGY / {lab.diagram.toUpperCase()}</span><span>CLICK ANY TWO PCS</span></div>
-      <svg viewBox="0 0 640 300" className="interactive-network-svg" role="group" aria-label="Interactive three-PC topology connected to a central switch">
+  const [selection, setSelection] = useState<PingEndpoints>({sourceId:null, destinationId:null});
+  const [playback, setPlayback] = useState<ExamplePlayback>({status:'idle', step:-1, run:0});
+  const {sourceId, destinationId} = selection;
+  const {status, step, run} = playback;
+  const mapId = useId();
+  const mapRef = useRef<SVGSVGElement>(null);
+  const motionRef = useRef<SVGAnimateMotionElement>(null);
+  const floodRefs = useRef<(SVGAnimateMotionElement | null)[]>([]);
+  const timer = useRef({key:'', remaining:PACKET_TRANSITION_MS});
+  const labels = lab.diagram === 'campus' ? ['ADMIN','STUDENTS','FACULTY'] : lab.diagram === 'branch' ? ['PC 1','PC 2','PC 3'] : ['CLIENT','MONITOR','SERVER'];
+  const endpoints = labels.map(label => ({id:label, label}));
+
+  useEffect(() => {
+    const key = `${run}:${step}`;
+    if (timer.current.key !== key) timer.current = {key, remaining:PACKET_TRANSITION_MS};
+    if (status !== 'playing') return;
+
+    const started = performance.now();
+    const remaining = timer.current.remaining;
+    const timeout = window.setTimeout(() => {
+      setPlayback(current => {
+        if (current.run !== run || current.step !== step || current.status !== 'playing') return current;
+        const nextStep = step + 1;
+        return {...current, step:nextStep, status:nextStep >= examplePingSteps.length - 1 ? 'complete' : 'playing'};
+      });
+    }, remaining);
+
+    return () => {
+      window.clearTimeout(timeout);
+      if (timer.current.key === key) timer.current.remaining = Math.max(0, remaining - (performance.now() - started));
+    };
+  }, [run, status, step]);
+
+  useEffect(() => {
+    const pauseWhenHidden = () => {
+      if (document.hidden) setPlayback(current => current.status === 'playing' ? {...current, status:'paused'} : current);
+    };
+    document.addEventListener('visibilitychange', pauseWhenHidden);
+    return () => document.removeEventListener('visibilitychange', pauseWhenHidden);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (status === 'paused') mapRef.current?.pauseAnimations?.();
+    else mapRef.current?.unpauseAnimations?.();
+  }, [status]);
+
+  useLayoutEffect(() => {
+    motionRef.current?.beginElement?.();
+    floodRefs.current.forEach(motion => motion?.beginElement?.());
+  }, [run, step]);
+
+  function selectEndpoints(next: PingEndpoints) {
+    const ready = Boolean(next.sourceId && next.destinationId);
+    setSelection(next);
+    setPlayback(current => ({status:ready ? 'playing' : 'idle', step:ready ? 0 : -1, run:current.run + 1}));
+  }
+
+  function choose(host: string | null, role?: keyof PingEndpoints) {
+    if (!role && host === sourceId) {
+      selectEndpoints({sourceId:null, destinationId:null});
+      return;
+    }
+    const next = selectPingEndpoint(selection, host, role);
+    if (next !== selection) selectEndpoints(next);
+  }
+
+  function changePlayback() {
+    if (status === 'complete') {
+      selectEndpoints(selection);
+      return;
+    }
+    setPlayback(current => ({...current, status:current.status === 'playing' ? 'paused' : 'playing'}));
+  }
+
+  const sourceX = exampleHostPositions[labels.indexOf(sourceId ?? '')] ?? 130;
+  const destinationX = exampleHostPositions[labels.indexOf(destinationId ?? '')] ?? 510;
+  const packetPath = step === 1 ? `M ${sourceX} 202 L ${sourceX} 146 L 320 146 L 320 91`
+    : step === 3 || step === 6 ? `M ${destinationX} 202 L ${destinationX} 146 L 320 146 L ${sourceX} 146 L ${sourceX} 202`
+      : `M ${sourceX} 202 L ${sourceX} 146 L 320 146 L ${destinationX} 146 L ${destinationX} 202`;
+  const currentStage = step < 0 ? 0 : step < 4 ? 1 : step < 7 ? 2 : 3;
+  const description = examplePingSteps[step] ?? (sourceId ? 'Choose a different device as the destination.' : 'Choose a source device.');
+
+  return <section className="lab-workspace example-workspace" aria-label="Illustrative same-LAN packet walkthrough">
+    <div className="lab-toolbar">
+      <PacketJourneySetup journey={{selection, endpoints, choose, reset: () => selectEndpoints({sourceId:null, destinationId:null})}}/>
+    </div>
+    <div className="lab-stage example-lab-stage" id={mapId}>
+      <svg ref={mapRef} viewBox="30 24 580 264" className="interactive-network-svg" role="group" aria-label="Illustrative same-LAN topology with three hosts connected to a switch">
         <defs><pattern id="interactive-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="var(--portfolio-line)" strokeWidth=".55"/></pattern></defs>
         <rect width="640" height="300" fill="url(#interactive-grid)"/>
         <path d="M320 91v55M130 146h380M130 146v53M320 146v53M510 146v53" stroke="var(--lab-wire)" strokeWidth="1.5" fill="none"/>
         <circle cx="320" cy="146" r="3" fill="var(--portfolio-accent)"/>
         <g transform="translate(320 64)"><rect x="-32" y="-27" width="64" height="54" rx="8" fill="var(--portfolio-surface)" stroke="var(--lab-control-border)"/><g transform="scale(1.5)"><NetworkDeviceIcon kind="Switch" className="diagram-device-icon"/></g></g>
-        {[130,320,510].map((x,index)=><g key={x} transform={`translate(${x-28} 199)`} className={`interactive-pc ${source===index?'source-pc':''} ${destination===index?'destination-pc':''}`} role="button" tabIndex={running?-1:0} aria-label={`Select ${labels[index]} ${source===null?'as ping source':'as ping destination'}`} onClick={()=>choose(index)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();choose(index)}}}>
-          <rect className="pc-hitarea" x="-8" y="-8" width="72" height="87" rx="10" fill="transparent"/><rect className="pc-frame" width="56" height="42" rx="6" fill="var(--portfolio-surface)" stroke="var(--lab-control-border)"/><rect x="10" y="9" width="36" height="22" rx="2" fill="var(--portfolio-tint)" stroke="var(--lab-wire)"/><path d="M21 36h14M28 31v5" stroke="var(--lab-wire)"/><text x="28" y="62" textAnchor="middle" fill="var(--portfolio-text)" fontSize="9" letterSpacing="1.4">{labels[index]}</text>
+        {labels.map((label,index)=><g key={label} transform={`translate(${exampleHostPositions[index]-28} 199)`} className={`interactive-pc ${sourceId===label?'source-pc':''} ${destinationId===label?'destination-pc':''}`} role="button" tabIndex={0} aria-label={`Select ${label} ${sourceId?'as ping destination':'as ping source'}`} aria-pressed={sourceId === label || destinationId === label} onClick={()=>choose(label)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();choose(label)}}}>
+          <rect className="pc-hitarea" x="-19" y="-16" width="94" height="103" rx="10" fill="transparent"/><rect className="pc-frame" width="56" height="42" rx="6" fill="var(--portfolio-surface)" stroke="var(--lab-control-border)"/><rect x="10" y="9" width="36" height="22" rx="2" fill="var(--portfolio-tint)" stroke="var(--lab-wire)"/><path d="M21 36h14M28 31v5" stroke="var(--lab-wire)"/><text x="28" y="72" textAnchor="middle" fill="var(--portfolio-text)" fontSize="20" fontWeight="700">{label}</text>
         </g>)}
-        {[1,2,3,5].includes(active)&&<g className="moving-envelope"><rect x="-9" y="-6" width="18" height="12" rx="1.5"/><path d="m-8-5 8 6 8-6"/><animateMotion key={active} dur="0.5s" fill="freeze" path={packetPath}/></g>}
-        <text x="320" y="20" textAnchor="middle" fill="var(--portfolio-text)" fontSize="9" letterSpacing="1.4">CORE NETWORK / SWITCH</text>
+        {[1,3,4,6].includes(step)&&<g key={`${run}:${step}`} className="moving-envelope" aria-hidden="true"><rect x="-9" y="-6" width="18" height="12" rx="1.5"/><path d="m-8-5 8 6 8-6"/><animateMotion ref={motionRef} begin="indefinite" dur={`${PACKET_TRANSITION_MS}ms`} fill="freeze" path={packetPath}/></g>}
+        {step === 2 && labels.map((label, index) => label === sourceId ? null : <g key={`${run}:flood:${label}`} className="moving-envelope" aria-hidden="true">
+          <rect x="-9" y="-6" width="18" height="12" rx="1.5"/><path d="m-8-5 8 6 8-6"/>
+          <animateMotion ref={element => { floodRefs.current[index] = element as SVGAnimateMotionElement | null; }} begin="indefinite" dur={`${PACKET_TRANSITION_MS}ms`} fill="freeze" path={`M 320 91 L 320 146 L ${exampleHostPositions[index]} 146 L ${exampleHostPositions[index]} 202`}/>
+        </g>)}
       </svg>
-      <div className="diagram-bottom"><span>SIMPLIFIED SAME-LAN PING</span><span>↗</span></div>
     </div>
-    <section className="packet-playback" aria-label="Ping process">
-      <div className="packet-playback-top"><span className="packet-journey-kicker">PING PROCESS</span><span className="packet-playback-state">{running?'PLAYING':active===steps.length-1?'ILLUSTRATION COMPLETE':'READY'}</span></div>
-      <ol className="packet-process">{['Select','ARP','Ping','Finish'].map((stage,index)=>{const current=active<0?0:active<3?1:active<6?2:3;return <li key={stage} aria-current={index===current?'step':undefined} className={index<current?'is-done':undefined}><span>{stage}</span></li>})}</ol>
-      <div className="packet-playback-detail"><p aria-live={running?'off':'polite'}>{status}</p>{source!==null&&destination!==null&&!running&&<button type="button" onClick={()=>runPing(source,destination)}>Replay</button>}</div>
-      <p className="packet-playback-note">Illustrative same-LAN exchange; no packets are sent.</p>
-    </section>
+    <div className="lab-feedback">
+      <section className="packet-playback" aria-label="Ping process">
+        <div className="packet-playback-top">
+          <span className="packet-journey-kicker">Same-LAN ping example</span>
+          <span className="packet-playback-state">{{idle:'Ready', playing:'Playing', paused:'Paused', complete:'Complete'}[status]}</span>
+        </div>
+        <ol role="list" aria-label="Packet stages" className="packet-process">{['Select','ARP','Ping','Finish'].map((stage,index)=><li key={stage} aria-current={index===currentStage?'step':undefined} className={index<currentStage?'is-done':undefined}><span>{stage}</span></li>)}</ol>
+        <div className="packet-playback-detail">
+          <p aria-live={status === 'playing' ? 'off' : 'polite'}>{description}</p>
+          {status !== 'idle' && <button type="button" onClick={changePlayback}>{status === 'complete' ? 'Replay' : status === 'paused' ? 'Resume' : 'Pause'}</button>}
+        </div>
+        <aside className="packet-context"><p>This animation illustrates a ping between hosts on one LAN.</p></aside>
+      </section>
     </div>
-    <div className="packet-host-controls" aria-label="Select a device">
-      {labels.map((label,index)=><button key={label} type="button" disabled={running} aria-pressed={source===index || destination===index} onClick={()=>choose(index)}>{label}</button>)}
+    <div className="lab-tools">
+      <button type="button" className="pl-brief-run" aria-controls={mapId} onClick={() => selectEndpoints({sourceId:labels[0], destinationId:labels[1]})}>Run example</button>
+      <LabPanelButton label="Notes" title="About this example">
+        <p>{lab.summary}</p>
+        <p><strong>Goal.</strong> {lab.goal}</p>
+        <p>Illustrative same-LAN exchange. No packets are sent.</p>
+      </LabPanelButton>
     </div>
-    {source!==null&&<div className="workflow-controls"><button disabled={running} onClick={()=>{timers.current.forEach(window.clearTimeout);timers.current=[];setSource(null);setDestination(null);setActive(-1);setRunning(false);setStatus('Click a PC to choose the source, then click another PC to ping it.')}}>Clear selection</button></div>}
   </section>;
 }
 
 function LabCard({lab}: {lab: Lab}) {
-  const featured = lab.diagram === 'ospf';
-  return <a className={'project-card '+(featured?'project-card-featured':'')} href={exampleHref(lab.id)}>
-    {featured ? <OspfPreview/> : <Diagram variant={lab.diagram}/>}
-    <div className="card-info">
-      <div className="card-kicker"><span>{featured ? 'PACKET TRACER LAB' : lab.category}</span><span>SIMULATED LAB</span></div>
-      <div className="card-title"><h3>{lab.shortTitle}</h3><span className="card-arrow"><Icon name="up" size={18}/></span></div>
-      <p>{lab.summary}</p>
-      <div className="tags">{lab.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
-      {featured && <span className="feature-action">Explore the topology <Icon name="arrow" size={16}/></span>}
-    </div>
-  </a>;
+  const preview = lab.diagram === 'ospf' ? <OspfPreview/> : <Diagram variant={lab.diagram}/>;
+  return <SimulationCard title={lab.shortTitle} summary={lab.summary} href={exampleHref(lab.id)} preview={preview}/>;
 }
 
-function fadeIn(element: HTMLElement | null) {
+function revealContent(element: HTMLElement | null, heading = false) {
   if (!element?.animate || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
-  return element.animate([{opacity:.8}, {opacity:1}], {
-    duration:150,
-    easing:'cubic-bezier(0.23, 1, 0.32, 1)',
+  const frames = heading
+    ? [{opacity:.35, transform:'translateY(12px)'}, {opacity:1, transform:'none'}]
+    : [{opacity:.75}, {opacity:1}];
+  return element.animate(frames, {
+    duration:heading ? 500 : 150,
+    easing:heading ? 'cubic-bezier(.22, .65, .3, 1)' : getComputedStyle(element).getPropertyValue('--portfolio-ease-out').trim() || 'ease-out',
   });
 }
 
@@ -145,12 +230,12 @@ function SoftwareProject({label, title, summary, details, stack, capstoneProject
 
   useLayoutEffect(() => {
     if (!expanded || !fade) return;
-    const animation = fadeIn(detailsRef.current);
+    const animation = revealContent(detailsRef.current);
     return () => animation?.cancel();
   }, [expanded, fade]);
 
-  return <article className={capstoneProject ? 'software-capstone' : undefined} aria-labelledby={titleId}>
-    <span>{label}</span>
+  return <article className={capstoneProject ? 'software-project software-capstone' : 'software-project'} aria-labelledby={titleId}>
+    <span className="project-role">{label}</span>
     <h3 id={titleId}>{title}</h3>
     <p>{summary}</p>
     {capstoneProject && <a className="software-case-link" href={poultryProphetHref} aria-label="View Poultry Prophet case study">
@@ -200,22 +285,28 @@ function ProjectsPage({mainRef, examplesOpen, onExamplesChange}: {mainRef: RefOb
   }, []);
 
   return <main id="projects" className="projects-page" ref={mainRef} tabIndex={-1}>
-    <div className="container">
-      <div className="projects-intro">
-        <h1>Projects &amp; labs<span className="period">.</span></h1>
-        <p>Follow a packet through a network or explore how I built an offline-capable mobile app.</p>
+    <header className="page-entry">
+      <div className="container projects-intro">
+        <h1 className="page-heading">Projects &amp; labs<span className="period">.</span></h1>
+        <p>Follow a packet through a network or explore how our team built an offline-capable mobile app.</p>
       </div>
+    </header>
+    <div className="container">
       <nav className="project-jump" ref={sectionNav} aria-label="Project sections">
         {projectSections.map(section => <a key={section.id} href={`#${section.id}`} aria-current={currentSection === section.id ? 'location' : undefined}>
           {section.title} <Icon name="chevron" size={16}/>
         </a>)}
       </nav>
       <section className="project-collection" id="projects/networking" tabIndex={-1} aria-labelledby="networking-labs-title">
-        <div className="section-top"><div><h2 id="networking-labs-title">Networking labs<span className="period">.</span></h2></div><p>Five interactive walkthroughs based on saved Packet Tracer labs.</p></div>
-        <div className="packet-lab-grid">{packetLabs.map((lab,index) => <PacketLabCard key={lab.id} lab={lab} featured={index===0}/>)}</div>
+        <div className="projects-section-heading">
+          <h2 id="networking-labs-title">Networking labs<span className="period">.</span></h2>
+          <p>Five interactive walkthroughs based on saved Packet Tracer labs.</p>
+        </div>
+        <ProjectCarousel label="Networking lab cards">{packetLabs.map(lab => <PacketLabCard key={lab.id} lab={lab}/>)}</ProjectCarousel>
       </section>
-      <section className="other-work" id="projects/software" tabIndex={-1} aria-labelledby="other-projects-title"><div className="other-work-heading"><h2 id="other-projects-title">Software projects<span className="period">.</span></h2></div>
-        <div className="real-grid">
+      <section className="software-collection" id="projects/software" tabIndex={-1} aria-labelledby="other-projects-title">
+        <div className="projects-section-heading"><h2 id="other-projects-title">Software projects<span className="period">.</span></h2></div>
+        <div className="software-grid">
           <SoftwareProject {...capstone} capstoneProject/>
           <SoftwareProject label="Personal project" title="Noteworking"
             summary="A desktop prototype for documenting networking labs."
@@ -230,13 +321,14 @@ function ProjectsPage({mainRef, examplesOpen, onExamplesChange}: {mainRef: RefOb
       <details className="example-labs" open={examplesOpen} onToggle={event => onExamplesChange(event.currentTarget.open)}>
         <summary><span><strong>Explore more examples</strong><small>The earlier OSPF reference and three illustrative walkthroughs</small></span><span className="example-toggle" aria-hidden="true">+</span></summary>
         <p>The OSPF reference follows the supplied diagram; the other three are illustrative examples for learning.</p>
-        <div className="project-grid example-grid">{labs.map(lab => <LabCard key={lab.id} lab={lab}/>)}</div>
+        <ProjectCarousel label="Additional lab examples">{labs.map(lab => <LabCard key={lab.id} lab={lab}/>)}</ProjectCarousel>
       </details>
     </div>
   </main>;
 }
 
 const contactEmail = 'josefcajes777@gmail.com';
+const contactLinkedIn = 'https://www.linkedin.com/in/cajes-josef';
 
 function ContactLinks() {
   const [copyStatus, setCopyStatus] = useState('');
@@ -265,7 +357,7 @@ function ContactLinks() {
       </button>
       <span className="contact-copy-status" role="status">{copyStatus}</span>
     </div>
-    <a className="contact-placeholder linkedin-link" href="https://www.linkedin.com/in/cajes-josef" target="_blank" rel="noreferrer">LinkedIn profile <Icon name="up" size={18}/></a>
+    <a className="contact-placeholder linkedin-link" href={contactLinkedIn} target="_blank" rel="noreferrer">LinkedIn profile <Icon name="up" size={18}/></a>
   </div>;
 }
 
@@ -274,17 +366,20 @@ function Landing({mainRef, motionEnabled}: {mainRef: RefObject<HTMLElement|null>
     <section className="home-hero" aria-labelledby="home-title">
       <div className="hero container">
         <div className="hero-copy">
-          <h1 id="home-title">Josef <span>Cajes<span className="period">.</span></span></h1>
+          <h1 id="home-title">Josef <span><em>Cajes</em><span className="period">.</span></span></h1>
           <p className="hero-focus">Networking &amp; infrastructure.</p>
           <p>I am a BSIT student from Cebu Institute of Technology–University, focused on networking, infrastructure, and IT support.</p>
           <div className="hero-actions"><a className="button dark" href="#projects">Explore my work <Icon name="arrow" size={18}/></a><a className="text-link" href="#contact">Get in touch</a></div>
         </div>
-        <HomeOspfDemo/>
+        <CuriosityOrbit motionEnabled={motionEnabled}/>
       </div>
     </section>
+    <div className="home-demo-band">
+      <div className="container"><HomeOspfDemo/></div>
+    </div>
     <section className="projects-section home-work" aria-labelledby="selected-work-title">
       <div className="container">
-        <div className="section-top home-work-heading"><h2 id="selected-work-title">Selected work<span className="period">.</span></h2><a className="collection-link" href="#projects">All projects <Icon name="arrow" size={18}/></a></div>
+        <div className="section-top home-work-heading"><h2 className="section-heading" id="selected-work-title">Selected <em>work</em><span className="period">.</span></h2><a className="collection-link" href="#projects">All projects <Icon name="arrow" size={18}/></a></div>
         <div className="home-showcase">
           <article className="capstone-preview" aria-labelledby="capstone-preview-title">
             <div>
@@ -303,7 +398,7 @@ function Landing({mainRef, motionEnabled}: {mainRef: RefObject<HTMLElement|null>
       <div className="about-profile">
         <div className="about-left">
           <span className="eyebrow">ABOUT ME</span>
-          <h2 id="about-title">Hands-on IT experience<span className="period">.</span></h2>
+          <h2 className="section-heading" id="about-title">Hands-on IT <em>experience</em><span className="period">.</span></h2>
           <p>I’ve maintained computer labs, built network simulations in Packet Tracer, and led a capstone team. In my labs, I trace what happens when a link fails, a gateway goes offline, or an access rule blocks traffic.</p>
           <a className="collection-link" href="#background">Education and training <Icon name="arrow" size={18}/></a>
         </div>
@@ -315,7 +410,6 @@ function Landing({mainRef, motionEnabled}: {mainRef: RefObject<HTMLElement|null>
           <p className="about-placement">Trinidad Municipal College · 2020</p>
         </article>
       </div>
-      <CuriosityOrbit motionEnabled={motionEnabled}/>
       <section className="about-background" id="background" tabIndex={-1} aria-labelledby="background-title">
         <h3 id="background-title">Background &amp; training</h3>
         <div className="background-grid">
@@ -361,29 +455,68 @@ function Landing({mainRef, motionEnabled}: {mainRef: RefObject<HTMLElement|null>
         </div>
       </section>
     </section>
-    <section className="contact" id="contact" tabIndex={-1} aria-labelledby="contact-title"><div className="container contact-inner"><div><h2 id="contact-title">Open to IT<br/><em>internships.</em></h2></div><ContactLinks/></div></section>
+    <section className="contact" id="contact" tabIndex={-1} aria-labelledby="contact-title"><div className="container contact-inner"><div><h2 className="section-heading" id="contact-title">Open to IT<br/><em>internships</em><span className="period">.</span></h2></div><ContactLinks/></div></section>
   </main>;
 }
 
 function Header({route}: {route: PortfolioRoute}) {
   const projectState = route.page === 'projects' ? 'page' : route.page === 'home' ? undefined : 'location';
-  return <header className="header"><div className="header-inner"><a className="brand" href="#top"><span className="brand-mark"><span></span><span></span><span></span><span></span></span><span>JOSEF CAJES<span className="brand-light"> / PORTFOLIO</span></span></a><nav aria-label="Main navigation"><a href="#projects" aria-current={projectState}>Projects</a><a href="#about" aria-current={route.page === 'home' && route.section === 'about' ? 'location' : undefined}>About</a><a href="#contact" aria-current={route.page === 'home' && route.section === 'contact' ? 'location' : undefined}>Contact</a></nav></div></header>;
+  return <header className={route.page === 'lab' || route.page === 'example' ? 'header lab-site-header' : 'header'}>
+    <div className="header-inner">
+      <a className="brand" href="#top" aria-label="Josef Cajes / Portfolio">
+        <span className="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+        <span className="brand-name">JOSEF CAJES<span className="brand-light"> / PORTFOLIO</span></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#projects" aria-current={projectState}>Projects</a>
+        <a href="#about" aria-current={route.page === 'home' && route.section === 'about' ? 'location' : undefined}>About</a>
+        <a href="#contact" aria-current={route.page === 'home' && route.section === 'contact' ? 'location' : undefined}>Contact</a>
+      </nav>
+      <a className="header-lab-link" href="#projects/networking">Try a lab <Icon name="arrow" size={16}/></a>
+      <div className="contact-shortcuts" role="group" aria-label="Quick contact">
+        <a href={contactLinkedIn} target="_blank" rel="noreferrer" aria-label="LinkedIn profile (opens in a new tab)" title="LinkedIn">
+          <img src={linkedInContactIcon} alt="" width={20} height={20}/>
+        </a>
+        <a href={`mailto:${contactEmail}`} aria-label="Email Josef" title="Email">
+          <img src={gmailContactIcon} alt="" width={24} height={24}/>
+        </a>
+      </div>
+    </div>
+  </header>;
 }
 
 function ExampleDetail({lab, nextLab, mainRef}: {lab: Lab; nextLab: Lab; mainRef: RefObject<HTMLElement|null>}) {
   return <main className="detail-page" ref={mainRef} tabIndex={-1}>
-    <div className="container"><a className="back" href="#projects"><Icon name="back" size={17}/> All projects</a>
-      <div className="detail-heading"><div><div className="eyebrow"><span className="dot"/> SIMULATED LAB / {lab.number}</div><h1>{lab.shortTitle}<span className="period">.</span></h1><p>{lab.summary}</p></div><div className="detail-meta"><span>FOCUS AREA</span><strong>{lab.category}</strong><span>PROJECT TYPE</span><strong>{lab.diagram==='ospf'?'Diagram-based simulation':'Illustrative example'}</strong></div></div>
-      {lab.diagram !== 'ospf' && <div className="detail-goal"><span>THE GOAL</span><p>{lab.goal}</p></div>}
+    <LabPageHeading title={lab.shortTitle} category={lab.category}
+      source={`${lab.diagram === 'ospf' ? 'Diagram-based simulation' : 'Illustrative example'} · ${lab.number}`}/>
+    <div className="container lab-example-content">
       {lab.diagram==='ospf'?<OspfTopology key={lab.id}/>:<InteractiveRoute key={lab.id} lab={lab}/>}
-      <div className="story-grid"><div className="story-intro"><span className="eyebrow">THE WALKTHROUGH</span><h2>{lab.diagram==='ospf'?<>From diagram<br/>to understanding</>:<>From problem<br/>to approach</>}<span className="period">.</span></h2><p>A concise look at the thinking behind the example.</p></div><div className="story-content"><article><span>01 / PROBLEM</span><h3>What needed attention</h3><p>{lab.problem}</p></article><article><span>02 / SOLUTION</span><h3>The approach</h3><p>{lab.solution}</p></article><article><span>{lab.diagram==='ospf'?'03 / REFERENCE':'03 / EXAMPLE'}</span><h3>{lab.diagram==='ospf'?'What the diagram shows':'Example outcome'}</h3><p>{lab.result}</p></article><div className="takeaway"><span><Icon name="check" size={17}/> KEY TAKEAWAY</span><p>{lab.takeaway}</p></div><details><summary>Technical details <span>+</span></summary><p>{lab.details}</p></details></div></div>
-      <div className="next-project"><div><span>Next example</span><h2>{nextLab.shortTitle}</h2></div><a href={exampleHref(nextLab.id)} aria-label={`Open ${nextLab.shortTitle}`}>Open example <Icon name="arrow"/></a></div>
+      <div className="story-grid">
+        <div className="story-intro">
+          <span className="eyebrow">THE WALKTHROUGH</span>
+          <h2>{lab.diagram==='ospf'?<>From diagram<br/>to understanding</>:<>From problem<br/>to approach</>}<span className="period">.</span></h2>
+          {lab.diagram === 'ospf' && <p>{lab.summary}</p>}
+        </div>
+        <div className="story-content">
+          <article><span>01 / PROBLEM</span><h3>What needed attention</h3><p>{lab.problem}</p></article>
+          <article><span>02 / SOLUTION</span><h3>The approach</h3><p>{lab.solution}</p></article>
+          <article><span>{lab.diagram==='ospf'?'03 / REFERENCE':'03 / EXAMPLE'}</span><h3>{lab.diagram==='ospf'?'What the diagram shows':'Example outcome'}</h3><p>{lab.result}</p></article>
+          <div className="takeaway"><span><Icon name="check" size={17}/> KEY TAKEAWAY</span><p>{lab.takeaway}</p></div>
+          <details><summary>Technical details <span>+</span></summary><p>{lab.details}</p></details>
+        </div>
+      </div>
+      <nav className="pl-lab-pagination" aria-label="Example navigation">
+        <a href={exampleHref(nextLab.id)} aria-label={`Open ${nextLab.shortTitle}`}>
+          <span><small>Next example</small><strong>{nextLab.shortTitle}</strong></span>
+          <span className="lab-next-action">Open example <Icon name="arrow"/></span>
+        </a>
+      </nav>
     </div>
   </main>;
 }
 
 function MissingProject({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
-  return <main className="projects-page missing-project" ref={mainRef} tabIndex={-1}><div className="container"><h1>Project not found<span className="period">.</span></h1><p>That project link may have changed.</p><a className="collection-link" href="#projects">View all projects <Icon name="arrow" size={18}/></a></div></main>;
+  return <main className="missing-project" ref={mainRef} tabIndex={-1}><div className="container"><h1 className="page-heading">Project not found<span className="period">.</span></h1><p>That project link may have changed.</p><a className="collection-link" href="#projects">View all projects <Icon name="arrow" size={18}/></a></div></main>;
 }
 
 function pageSection(route: PortfolioRoute) {
@@ -396,9 +529,13 @@ function pageIdentity(route: PortfolioRoute) {
 }
 
 function App(){
-  const [navigation, setNavigation] = useState(() => ({hash:window.location.hash, entryId:typeof window.history.state?.portfolioEntry === 'string' ? window.history.state.portfolioEntry as string : `portfolio-${Date.now()}-${Math.random().toString(36).slice(2)}`, restorePosition:typeof window.history.state?.portfolioScroll === 'number' ? window.history.state.portfolioScroll as number : undefined, fade:false}));
+  const [navigation, setNavigation] = useState<{hash:string; entryId:string; restorePosition:number|undefined; transition:'none'|'page'|'section'|'arrival'}>(() => ({hash:window.location.hash, entryId:typeof window.history.state?.portfolioEntry === 'string' ? window.history.state.portfolioEntry as string : `portfolio-${Date.now()}-${Math.random().toString(36).slice(2)}`, restorePosition:typeof window.history.state?.portfolioScroll === 'number' ? window.history.state.portfolioScroll as number : undefined, transition:'none'}));
   const [examplesOpen, setExamplesOpen] = useState(() => window.history.state?.portfolioExamplesOpen === true);
   const [motionEnabled, setMotionEnabled] = useState(true);
+  const [pendingPacket, setPendingPacket] = useState<{id:number; hash:string}|null>(null);
+  const pendingPacketRef = useRef<{id:number; hash:string}|null>(null);
+  const packetCounter = useRef(0);
+  const completePacketRef = useRef<(id:number) => void>(() => {});
   const examplesOpenRef = useRef(examplesOpen);
   const hash = navigation.hash;
   const route = useMemo(() => resolvePortfolioRoute(hash), [hash]);
@@ -455,18 +592,33 @@ function App(){
         saveViewToHistory();
       }, 200);
     };
-    const navigate = (nextHash: string, fromPointer = false) => {
+    const cancelPacket = () => {
+      if (!pendingPacketRef.current) return;
+      pendingPacketRef.current = null;
+      setPendingPacket(null);
+    };
+    const navigate = (nextHash: string, fromPointer = false, afterPacket = false) => {
+      cancelPacket();
       if (nextHash === activeHash.current) {
         const targetSection = pageSection(resolvePortfolioRoute(nextHash));
         if (targetSection) document.getElementById(targetSection)?.scrollIntoView({block:'start', behavior:'instant'});
         else {mainRef.current?.focus({preventScroll:true}); window.scrollTo({top:0, behavior:'instant'});}
         return;
       }
+      const previous = resolvePortfolioRoute(activeHash.current);
+      const next = resolvePortfolioRoute(nextHash);
+      const isPacketRoute = pageIdentity(previous) !== pageIdentity(next) ||
+        (previous.page === 'home' && next.page === 'home' && previous.section !== next.section);
+      if (fromPointer && !afterPacket && isPacketRoute &&
+          window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        const pending = {id:++packetCounter.current, hash:nextHash};
+        pendingPacketRef.current = pending;
+        setPendingPacket(pending);
+        return;
+      }
       cancelScrollSave();
       saveScroll();
       saveViewToHistory();
-      const previous = resolvePortfolioRoute(activeHash.current);
-      const next = resolvePortfolioRoute(nextHash);
       const returningToProjects = next.page === 'projects' && !next.section && (previous.page === 'lab' || previous.page === 'example');
       const restorePosition = returningToProjects && lastProjectsEntry.current ? scrollPositions.current.get(lastProjectsEntry.current) : undefined;
       const restoreFocus = returningToProjects && lastProjectsEntry.current ? focusTargets.current.get(lastProjectsEntry.current) : undefined;
@@ -476,10 +628,15 @@ function App(){
       activeHash.current = nextHash;
       activeEntry.current = entryId;
       if (next.page === 'projects') lastProjectsEntry.current = entryId;
-      const fade = fromPointer && !returningToProjects && pageIdentity(previous) !== pageIdentity(next);
-      setNavigation({hash:nextHash, entryId, restorePosition, fade});
+      const transition = afterPacket ? 'arrival' : !fromPointer ? 'none' :
+        pageIdentity(previous) !== pageIdentity(next) ? 'page' : 'section';
+      setNavigation({hash:nextHash, entryId, restorePosition, transition});
     };
     navigateRef.current = navigate;
+    completePacketRef.current = id => {
+      const pending = pendingPacketRef.current;
+      if (pending?.id === id) navigate(pending.hash, false, true);
+    };
 
     const followInternalLink = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -491,6 +648,7 @@ function App(){
       navigate(href, event.detail > 0);
     };
     const restoreHistory = (event: PopStateEvent) => {
+      cancelPacket();
       cancelScrollSave();
       saveScroll();
       let entryId = event.state?.portfolioEntry;
@@ -508,9 +666,10 @@ function App(){
       activeEntry.current = entryId;
       if (resolvePortfolioRoute(nextHash).page === 'projects') lastProjectsEntry.current = entryId;
       const storedPosition = typeof event.state?.portfolioScroll === 'number' ? event.state.portfolioScroll as number : undefined;
-      setNavigation({hash:nextHash, entryId, restorePosition:scrollPositions.current.get(entryId) ?? storedPosition, fade:false});
+      setNavigation({hash:nextHash, entryId, restorePosition:scrollPositions.current.get(entryId) ?? storedPosition, transition:'none'});
     };
     const followExternalHash = () => {
+      cancelPacket();
       const nextHash = window.location.hash;
       if (nextHash === activeHash.current) return;
       cancelScrollSave();
@@ -520,22 +679,29 @@ function App(){
       activeHash.current = nextHash;
       activeEntry.current = entryId;
       if (resolvePortfolioRoute(nextHash).page === 'projects') lastProjectsEntry.current = entryId;
-      setNavigation({hash:nextHash, entryId, restorePosition:undefined, fade:false});
+      setNavigation({hash:nextHash, entryId, restorePosition:undefined, transition:'none'});
     };
 
+    const onPageHide = () => { cancelPacket(); saveViewToHistory(); };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' || event.key === 'Tab') cancelPacket();
+    };
     window.addEventListener('scroll', onScroll, {passive:true});
-    window.addEventListener('pagehide', saveViewToHistory);
+    window.addEventListener('pagehide', onPageHide);
     window.addEventListener('popstate', restoreHistory);
     window.addEventListener('hashchange', followExternalHash);
     document.addEventListener('click', followInternalLink);
+    document.addEventListener('keydown', onKeyDown);
     return () => {
+      pendingPacketRef.current = null;
       window.history.scrollRestoration = previousRestoration;
       cancelScrollSave();
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('pagehide', saveViewToHistory);
+      window.removeEventListener('pagehide', onPageHide);
       window.removeEventListener('popstate', restoreHistory);
       window.removeEventListener('hashchange', followExternalHash);
       document.removeEventListener('click', followInternalLink);
+      document.removeEventListener('keydown', onKeyDown);
     };
   }, []);
 
@@ -546,7 +712,8 @@ function App(){
     if (savedPosition !== undefined) {
       const focusHref = focusTargets.current.get(navigation.entryId);
       const focusTarget = focusHref ? Array.from(mainRef.current?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? []).find(link => link.getAttribute('href') === focusHref) : undefined;
-      (focusTarget ?? mainRef.current)?.focus({preventScroll:true});
+      const section = sectionId ? document.getElementById(sectionId) : null;
+      (focusTarget ?? section ?? mainRef.current)?.focus({preventScroll:true});
       window.scrollTo({top:savedPosition, behavior:'instant'});
     } else if (sectionId) {
       const section = document.getElementById(sectionId);
@@ -556,9 +723,27 @@ function App(){
       mainRef.current?.focus({preventScroll:true});
       window.scrollTo({top:0, behavior:'instant'});
     }
-    if (!navigation.fade) return;
-    const animation = fadeIn(mainRef.current);
-    return () => animation?.cancel();
+    if (navigation.transition === 'none' || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+    const destination = (navigation.transition === 'section' || navigation.transition === 'arrival') && sectionId
+      ? document.getElementById(sectionId) : mainRef.current;
+    if (!destination) return;
+    if (navigation.transition === 'arrival') {
+      const arrival = destination.animate?.([{opacity:.7}, {opacity:1}], {duration:150, easing:'ease-out'});
+      return () => arrival?.cancel();
+    }
+
+    // Animate the incoming page without delaying focus, scrolling, or interaction.
+    const pageAnimation = navigation.transition === 'page'
+      ? destination.animate?.(
+        [{opacity:.35}, {opacity:1}],
+        {duration:500, easing:'cubic-bezier(.22, .65, .3, 1)'}
+      ) : undefined;
+    const heading = destination.querySelector<HTMLElement>('h1, h2, h3');
+    const headingAnimation = revealContent(heading, true);
+    return () => {
+      pageAnimation?.cancel();
+      headingAnimation?.cancel();
+    };
   }, [route, navigation, missing, selectedLab, selectedExample]);
 
   let page;
@@ -578,6 +763,7 @@ function App(){
     <button type="button" className="skip-content" onClick={() => mainRef.current?.focus()}>Skip to content</button>
     <Header route={route}/>
     {page}
+    {pendingPacket && <PacketTransition key={pendingPacket.id} onComplete={() => completePacketRef.current(pendingPacket.id)}/>}
     <footer>
       <div className="container footer-inner">
         <div className="footer-identity"><strong>Josef Cajes</strong><span>Lab walkthroughs are simulated.</span></div>

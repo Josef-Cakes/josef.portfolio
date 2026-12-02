@@ -10,9 +10,33 @@ type DeviceHandlers = Pick<HTMLAttributes<SVGGElement>,
 const holdDuration = 500;
 const movementLimit = 10;
 
+function suppressHoldClick() {
+  function disarm() {
+    window.removeEventListener('click', onClick, true);
+    window.removeEventListener('pointerdown', onPointerDown, true);
+  }
+
+  function onClick(event: MouseEvent) {
+    if (event.detail === 0) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    disarm();
+  }
+
+  function onPointerDown(event: PointerEvent) {
+    if (event.isPrimary) disarm();
+  }
+
+  // The release click can hit a control in the dialog that opened under the pointer.
+  window.addEventListener('click', onClick, true);
+  window.addEventListener('pointerdown', onPointerDown, true);
+  return disarm;
+}
+
 export function useDevicePress(onSelect?: (id: string) => void, onInspect?: (id: string, trigger: SVGElement) => void) {
   const press = useRef<DevicePress | null>(null);
   const consumed = useRef<SVGElement | null>(null);
+  const removeHoldClickGuard = useRef<(() => void) | null>(null);
   const inspectEnabled = Boolean(onInspect);
   const cancel = useCallback((pointerId?: number) => {
     const active = press.current;
@@ -23,7 +47,11 @@ export function useDevicePress(onSelect?: (id: string) => void, onInspect?: (id:
 
   useEffect(() => {
     if (!inspectEnabled) return;
-    const clear = () => cancel();
+    const clear = () => {
+      cancel();
+      removeHoldClickGuard.current?.();
+      removeHoldClickGuard.current = null;
+    };
     window.addEventListener('blur', clear);
     return () => {
       window.removeEventListener('blur', clear);
@@ -41,6 +69,8 @@ export function useDevicePress(onSelect?: (id: string) => void, onInspect?: (id:
       const timer = window.setTimeout(() => {
         press.current = null;
         consumed.current = target;
+        removeHoldClickGuard.current?.();
+        removeHoldClickGuard.current = suppressHoldClick();
         onInspect(id, target);
       }, holdDuration);
       press.current = {pointerId, x, y, timer, target};

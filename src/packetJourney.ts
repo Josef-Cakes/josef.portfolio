@@ -20,6 +20,19 @@ export type JourneyPath = {
   nodes: string[];
   links: string[];
   vlanRouting?: {deviceId: string; sourceVlan: number; destinationVlan: number};
+  vlanBlock?: {
+    linkId: string;
+    vlan: number;
+    atNode: string;
+    phase: 'request' | 'reply';
+    segments: PingSegment[];
+  };
+  natBlock?: {
+    deviceId: string;
+    reason: string;
+    phase: 'request';
+    segments: PingSegment[];
+  };
   acl?: {
     service: string;
     segments: PingSegment[];
@@ -47,6 +60,8 @@ export function selectPingEndpoint(
 
 export function buildPingSegments(path: JourneyPath | null): PingSegment[] {
   if (path?.acl) return path.acl.segments;
+  if (path?.vlanBlock) return path.vlanBlock.segments;
+  if (path?.natBlock) return path.natBlock.segments;
   if (!path || path.links.length === 0 || path.nodes.length !== path.links.length + 1) return [];
   const request: PingSegment[] = path.links.map((linkId, index) => ({from:path.nodes[index], to:path.nodes[index + 1], linkId, phase:'request'}));
   const reply: PingSegment[] = [...request].reverse().map(segment => ({from:segment.to, to:segment.from, linkId:segment.linkId, phase:'reply'}));
@@ -136,7 +151,11 @@ function savedVlanPorts(device: JourneyDevice) {
   return ports;
 }
 
-function savedVlanLinks(devices: JourneyDevice[], links: JourneyLink[]) {
+function savedVlanLinks(
+  devices: JourneyDevice[],
+  links: JourneyLink[],
+  trunkOverrides?: ReadonlyMap<string, ReadonlySet<number>>,
+) {
   const pcs = new Set(devices.filter(device => device.kind.toLowerCase() === 'pc').map(device => device.id));
   const ports = new Map(devices.map(device => [device.id, savedVlanPorts(device)]));
   const accessVlans = new Map<string, number>();
@@ -152,7 +171,8 @@ function savedVlanLinks(devices: JourneyDevice[], links: JourneyLink[]) {
       accessVlans.set(fromPc ? link.from : link.to, switchPort.vlans[0]);
       vlansByLink.set(link.id, switchPort.vlans);
     } else if (from && to && from.mode === to.mode) {
-      vlansByLink.set(link.id, from.vlans.filter(vlan => to.vlans.includes(vlan)));
+      const override = from.mode === 'trunk' ? trunkOverrides?.get(link.id) : undefined;
+      vlansByLink.set(link.id, override ? [...override] : from.vlans.filter(vlan => to.vlans.includes(vlan)));
     }
   }
   return {accessVlans, vlansByLink};
@@ -162,13 +182,36 @@ export function getAccessVlans(devices: JourneyDevice[], links: JourneyLink[]) {
   return savedVlanLinks(devices, links).accessVlans;
 }
 
+export function getVlanTrunks(devices: JourneyDevice[], links: JourneyLink[]) {
+  const ports = new Map(devices.map(device => [device.id, savedVlanPorts(device)]));
+  return links.flatMap(link => {
+    const from = ports.get(link.from)?.get(link.fromPort?.toLowerCase() ?? '');
+    const to = ports.get(link.to)?.get(link.toPort?.toLowerCase() ?? '');
+    if (from?.mode !== 'trunk' || to?.mode !== 'trunk') return [];
+    return [{
+      linkId:link.id,
+      from:link.from,
+      to:link.to,
+      fromPort:link.fromPort,
+      toPort:link.toPort,
+      defaultVlans:from.vlans.filter(vlan => to.vlans.includes(vlan)),
+    }];
+  });
+}
+
 // Day 18 replay uses the access VLANs, enabled trunk VLANs, and matching gateway interfaces in the saved config.
-export function findVlanPath(devices: JourneyDevice[], links: JourneyLink[], source: string, target: string): JourneyPath | null {
+export function findVlanPath(
+  devices: JourneyDevice[],
+  links: JourneyLink[],
+  source: string,
+  target: string,
+  trunkOverrides?: ReadonlyMap<string, ReadonlySet<number>>,
+): JourneyPath | null {
   const from = devices.find(device => device.id === source);
   const to = devices.find(device => device.id === target);
   if (from?.kind.toLowerCase() !== 'pc' || to?.kind.toLowerCase() !== 'pc') return findPhysicalPath(devices, links, source, target);
 
-  const {accessVlans, vlansByLink} = savedVlanLinks(devices, links);
+  const {accessVlans, vlansByLink} = savedVlanLinks(devices, links, trunkOverrides);
   const sourceVlan = accessVlans.get(source);
   const destinationVlan = accessVlans.get(target);
   if (sourceVlan === undefined || destinationVlan === undefined) return null;
@@ -191,6 +234,56 @@ export function findVlanPath(devices: JourneyDevice[], links: JourneyLink[], sou
     links: [...outbound.links, ...inbound.links],
     vlanRouting: {deviceId:gateway.id, sourceVlan, destinationVlan},
   };
+}
+
+/**
+ * Illustrate the first trunk restriction along a path supported by the saved lab.
+ * One link policy represents the effective allowed VLANs at both trunk ends.
+ * The last zero-distance segment places the blocked frame at the egress switch.
+ */
+export function findVlanJourney(
+  devices: JourneyDevice[],
+  links: JourneyLink[],
+  source: string,
+  target: string,
+  allowedByLink: ReadonlyMap<string, ReadonlySet<number>>,
+): JourneyPath | null {
+  const accessVlans = getAccessVlans(devices, links);
+  const sourceVlan = accessVlans.get(source);
+  const destinationVlan = accessVlans.get(target);
+  const trunks = getVlanTrunks(devices, links);
+  const allAccessVlans = new Set(accessVlans.values());
+  const permissive = new Map(trunks.map(trunk => [trunk.linkId, allAccessVlans]));
+  const candidate = findVlanPath(devices, links, source, target, permissive);
+  if (!candidate) return null;
+
+  const trunkById = new Map(trunks.map(trunk => [trunk.linkId, trunk]));
+  const gatewayIndex = candidate.vlanRouting
+    ? candidate.nodes.indexOf(candidate.vlanRouting.deviceId)
+    : candidate.nodes.findIndex(id => devices.find(device => device.id === id)?.config?.some(line => line.trim().toLowerCase() === 'ip routing'));
+  const request: PingSegment[] = [];
+  for (let index = 0; index < candidate.links.length; index++) {
+    const linkId = candidate.links[index];
+    const from = candidate.nodes[index], to = candidate.nodes[index + 1];
+    const trunk = trunkById.get(linkId);
+    const vlan = sourceVlan === destinationVlan ? sourceVlan
+      : sourceVlan === undefined ? destinationVlan
+      : destinationVlan === undefined ? sourceVlan
+      : index < gatewayIndex ? sourceVlan : destinationVlan;
+    if (trunk && vlan !== undefined) {
+      const allowed = allowedByLink.get(linkId) ?? new Set(trunk.defaultVlans);
+      if (!allowed.has(vlan)) {
+        request.push({from, to:from, linkId, phase:'request'});
+        return {
+          nodes:candidate.nodes.slice(0, index + 1),
+          links:candidate.links.slice(0, index),
+          vlanBlock:{linkId, vlan, atNode:from, phase:'request', segments:request},
+        };
+      }
+    }
+    request.push({from, to, linkId, phase:'request'});
+  }
+  return candidate;
 }
 
 export function describeVlanPlayback(

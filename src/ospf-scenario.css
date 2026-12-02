@@ -1,14 +1,14 @@
 .ospf-route-panel{padding:13px 16px;background:var(--portfolio-tint);border-bottom:1px solid var(--portfolio-line);color:var(--portfolio-ink)}
 .ospf-route-heading{display:flex;align-items:baseline;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
-.ospf-route-heading h3{margin:0;font:700 17px/1.25 Manrope,Arial,sans-serif}
+.ospf-route-heading h3{margin:0;font:700 17px/1.25 var(--portfolio-font-sans)}
 .ospf-route-heading span{font-size:12px;font-weight:700}
 .ospf-route-cost-note{margin:4px 0 8px;color:var(--portfolio-text);font-size:12px;line-height:1.45}
 .ospf-route-candidates{display:grid;gap:4px;padding:0;margin:0;list-style:none}
 .ospf-route-candidates li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:5px 7px;background:var(--portfolio-surface);border:1px solid var(--portfolio-line);border-radius:4px;font-size:13px}
-.ospf-route-candidates .is-active{background:var(--portfolio-highlight);border-color:var(--lab-active)}
+.ospf-route-candidates .is-active{background:color-mix(in srgb,var(--lab-active) 8%,var(--portfolio-surface));border-color:var(--lab-active)}
 .ospf-route-total{font-variant-numeric:tabular-nums;font-size:12px;font-weight:700}
 .ospf-route-tag{min-width:49px;padding:3px 5px;border-radius:3px;background:var(--portfolio-tint);color:var(--portfolio-text);font-size:10px;font-weight:800;text-align:center}
-.is-active .ospf-route-tag{background:var(--portfolio-action);color:var(--portfolio-action-ink)}
+.is-active .ospf-route-tag{background:var(--lab-active);color:var(--portfolio-action-ink)}
 .is-backup .ospf-route-tag{background:var(--lab-warning-surface);color:var(--lab-backup)}
 .is-unavailable .ospf-route-tag{background:var(--lab-danger-surface);color:var(--lab-danger)}
 .ospf-route-verdict{margin:8px 0 7px;color:var(--portfolio-ink);font-size:13px;font-weight:700;line-height:1.45}
@@ -17,19 +17,19 @@
 .ospf-route-controls select,.ospf-route-controls button{min-height:44px;padding:5px 9px;border:1px solid var(--lab-control-border);border-radius:4px;background:var(--portfolio-surface);color:var(--portfolio-ink);font:inherit;cursor:pointer}
 .ospf-route-controls select{min-width:0;width:100%;max-width:190px;font-size:16px}
 .ospf-route-controls select:focus-visible{outline:2px solid var(--portfolio-focus);outline-offset:2px}
-.ospf-route-controls button{flex:none;border-color:var(--portfolio-action);background:var(--portfolio-action);color:var(--portfolio-action-ink);font-size:13px;font-weight:700}
+.ospf-route-controls button{flex:none;border-color:var(--portfolio-action);border-radius:var(--portfolio-panel-radius,8px);background:var(--portfolio-action);color:var(--portfolio-action-ink);font-size:13px;font-weight:700}
 .ospf-ring-jump{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;border:0;background:transparent;color:var(--portfolio-accent);font-size:13px;font-weight:700;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.ospf-ring-example{margin:20px 0;padding:0;border:1px solid var(--portfolio-line);background:var(--portfolio-surface);scroll-margin-top:90px}
-.ospf-ring-example > .ospf-ring-summary{align-items:center;gap:12px;min-height:56px;padding:10px 14px;background:var(--portfolio-tint);color:var(--portfolio-ink)}
+.ospf-ring-example{margin:20px 0;padding:0;border:1px solid var(--portfolio-line);border-radius:var(--portfolio-panel-radius,8px);background:var(--portfolio-surface);scroll-margin-top:calc(var(--portfolio-header-height) + 12px)}
+.ospf-ring-example > .ospf-ring-summary{align-items:center;gap:12px;min-height:56px;padding:10px 14px;border-radius:inherit;background:var(--portfolio-surface);color:var(--portfolio-ink)}
 .ospf-ring-summary strong{font-size:15px;line-height:1.35}
 .ospf-ring-summary small{display:block;margin-bottom:2px;font-size:10px;letter-spacing:.07em;text-transform:uppercase}
 .ospf-ring-summary svg{flex:none}
 .ospf-ring-example[open] > .ospf-ring-summary svg{transform:rotate(180deg)}
-.ospf-ring-example > .ospf-explorer.is-inline{margin:0;border:0;border-top:1px solid var(--portfolio-line)}
+.ospf-ring-example > .ospf-explorer.is-inline{margin:0;border:0;border-top:1px solid var(--portfolio-line);border-radius:0 0 var(--portfolio-panel-radius,8px) var(--portfolio-panel-radius,8px)}
 .ospf-outage-marker circle{fill:var(--lab-danger-surface);stroke:var(--lab-danger);stroke-width:2.4}
 .ospf-outage-marker path{fill:none;stroke:var(--lab-danger);stroke-width:2.6;stroke-linecap:round}
 .ospf-outage-marker{pointer-events:none}
-@media(hover:hover) and (pointer:fine){.ospf-route-controls button:hover{background:var(--portfolio-accent)}}
+@media(hover:hover) and (pointer:fine){.ospf-route-controls button:hover{background:var(--portfolio-action-hover,var(--portfolio-accent));border-color:var(--portfolio-action-hover,var(--portfolio-accent))}.ospf-ring-example > .ospf-ring-summary:hover{background:var(--portfolio-tint)}}
 @media(max-width:700px){
   .ospf-route-panel{padding:10px 12px}
   .ospf-route-controls label{flex:1}

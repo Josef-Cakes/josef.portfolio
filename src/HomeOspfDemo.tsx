@@ -23,8 +23,10 @@ export function HomeOspfDemo() {
   const { routes, active, standby } = linkDown ? afterOutage : connected;
 
   return <section className="home-ospf" aria-labelledby={headingId}>
-    <h2 id={headingId}>OSPF ring failover</h2>
-    <p className="home-ospf-caption">Separate example · Sample link costs</p>
+    <div className="home-ospf-heading">
+      <h2 id={headingId}>OSPF ring failover</h2>
+      <p className="home-ospf-caption">Separate example · Sample link costs</p>
+    </div>
 
     <div className="home-ospf-diagram" aria-hidden="true">
       <svg viewBox="0 0 360 134">

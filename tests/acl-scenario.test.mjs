@@ -65,3 +65,44 @@ test('a router endpoint uses the saved IP on the path-facing interface', () => {
   assert.equal(result.destinationIp, '172.16.1.254');
   assert.equal(result.segments.at(-1).to, 'PC1');
 });
+
+test('every saved DNS and web denial is scoped to the matching inbound LAN and server', () => {
+  for (const source of ['PC1', 'PC2']) {
+    assert.equal(scenario(source, 'SRV1', 'dns').blockedAt?.aclName, 'BLK-DNS');
+    assert.equal(scenario(source, 'SRV1', 'ping').blockedAt, null);
+    assert.equal(scenario(source, 'SRV2', 'dns').blockedAt, null);
+  }
+  for (const source of ['PC3', 'PC4']) {
+    for (const service of ['http', 'https']) {
+      const result = scenario(source, 'SRV2', service);
+      assert.equal(result.blockedAt?.ingressPort, 'GigabitEthernet0/1');
+      assert.equal(result.blockedAt?.phase, 'request');
+    }
+    assert.equal(scenario(source, 'SRV2', 'ping').blockedAt, null);
+    assert.equal(scenario(source, 'SRV1', 'http').blockedAt, null);
+    assert.equal(scenario(source, 'SRV1', 'https').blockedAt, null);
+  }
+});
+
+test('the LAN-to-host IP deny stops any selected protocol on request or reply', () => {
+  for (const service of ['ping', 'dns', 'http', 'https']) {
+    for (const source of ['PC3', 'PC4']) {
+      const forward = scenario(source, 'PC1', service);
+      assert.equal(forward.blockedAt?.phase, 'request');
+      assert.match(forward.blockedAt?.rule, /^deny ip 172\.16\.2\.0 .* host 172\.16\.1\.1$/);
+      assert.equal(forward.segments.at(-1)?.to, 'R1');
+      const reverse = scenario('PC1', source, service);
+      assert.equal(reverse.blockedAt?.phase, 'reply');
+      assert.equal(reverse.segments.at(-1)?.to, 'R1');
+    }
+  }
+});
+
+test('same-LAN traffic and reverse DNS traffic do not falsely match the inbound service rule', () => {
+  assert.equal(scenario('PC1', 'PC2', 'dns').blockedAt, null);
+  assert.equal(scenario('PC3', 'PC4', 'https').blockedAt, null);
+  // Reverse UDP replies target the originating ephemeral port, not the server's port 53.
+  const reverse = scenario('SRV1', 'PC1', 'dns');
+  assert.equal(reverse.blockedAt, null);
+  assert.equal(reverse.segments.at(-1)?.to, 'SRV1');
+});

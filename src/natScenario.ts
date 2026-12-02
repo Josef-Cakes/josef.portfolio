@@ -14,7 +14,7 @@ export type NatScenario = {
   frames: NatFrame[];
 };
 
-type NatPort = {ip?: string; side?: 'inside' | 'outside'};
+type NatPort = {ip?: string; mask?: string; side?: 'inside' | 'outside'};
 
 function getRouterPorts(config: string[]) {
   const ports = new Map<string, NatPort>();
@@ -28,8 +28,11 @@ function getRouterPorts(config: string[]) {
     } else if (command === '!') {
       current = undefined;
     } else if (current) {
-      const ip = command.match(/^ip address\s+(\S+)\s+\S+/)?.[1];
-      if (ip) current.ip = ip;
+      const ip = command.match(/^ip address\s+(\S+)\s+(\S+)/);
+      if (ip) {
+        current.ip = ip[1];
+        current.mask = ip[2];
+      }
       if (command === 'ip nat inside') current.side = 'inside';
       if (command === 'ip nat outside') current.side = 'outside';
     }
@@ -65,13 +68,18 @@ function portOnLink(link: JourneyLink | undefined, router: string, neighbor: str
   return undefined;
 }
 
-/** Illustrate the saved interface-overload rule for an inside PC pinging the lab server. */
+/** Illustrate the saved interface-overload rule for inside PC traffic crossing the NAT boundary. */
 export function buildNatScenario(devices: readonly NatDevice[], links: readonly JourneyLink[], path: JourneyPath | null): NatScenario | null {
-  if (!path || path.nodes.length !== path.links.length + 1 || path.links.length < 2) return null;
+  if (!path || path.nodes.length !== path.links.length + 1 || path.links.length < 2 || path.natBlock) return null;
   const source = devices.find(device => device.id === path.nodes[0] && device.kind.toLowerCase() === 'pc');
-  const destination = devices.find(device => device.id === path.nodes.at(-1) && device.kind.toLowerCase() === 'server');
+  const destination = devices.find(device => device.id === path.nodes.at(-1));
   const privateIp = source?.addresses?.[0]?.ip;
-  const destinationIp = destination?.addresses?.[0]?.ip;
+  const destinationLink = links.find(link => link.id === path.links.at(-1));
+  const destinationPort = destination && portOnLink(destinationLink, destination.id, path.nodes.at(-2)!);
+  const destinationConfig = destination?.config?.map(command => command.trim().toLowerCase()) ?? [];
+  const destinationIp = destinationPort && destination?.kind.toLowerCase() === 'router'
+    ? getRouterPorts(destinationConfig).get(destinationPort)?.ip
+    : destination?.addresses?.[0]?.ip;
   if (!privateIp || !destinationIp) return null;
 
   const hopCount = path.links.length;
@@ -112,4 +120,63 @@ export function buildNatScenario(devices: readonly NatDevice[], links: readonly 
     return {routerId, privateIp, outsideIp, destinationIp, frames};
   }
   return null;
+}
+
+
+function hasRouteTo(config: readonly string[], destinationIp: string) {
+  const destination = ipv4Number(destinationIp);
+  if (destination === null) return false;
+  const lines = config.map(command => command.trim().toLowerCase());
+  const networks = [...getRouterPorts(lines).values()]
+    .filter((port): port is NatPort & {ip:string; mask:string} => Boolean(port.ip && port.mask))
+    .map(port => [port.ip, port.mask]);
+  for (const line of lines) {
+    const route = line.match(/^ip route\s+(\S+)\s+(\S+)\s+\S+/);
+    if (route) networks.push([route[1], route[2]]);
+  }
+  return networks.some(([network, mask]) => {
+    const prefix = ipv4Number(network), netmask = ipv4Number(mask);
+    return prefix !== null && netmask !== null && (destination & netmask) === (prefix & netmask);
+  });
+}
+
+/**
+ * Stop an outside-initiated request when the saved upstream routing configuration
+ * has no route to the selected inside host. This does not model dynamic sessions.
+ */
+export function buildNatJourney(
+  devices: readonly NatDevice[],
+  links: readonly JourneyLink[],
+  path: JourneyPath | null,
+): JourneyPath | null {
+  if (!path || path.nodes.length !== path.links.length + 1 || !path.links.length) return path;
+  const destination = devices.find(device => device.id === path.nodes.at(-1) && device.kind.toLowerCase() === 'pc');
+  const destinationIp = destination?.addresses?.[0]?.ip;
+  if (!destinationIp) return path;
+
+  for (let index = 1; index < path.links.length; index++) {
+    const router = devices.find(device => device.id === path.nodes[index] && device.kind.toLowerCase() === 'router');
+    if (!router?.config) continue;
+    const ports = getRouterPorts(router.config.map(command => command.trim().toLowerCase()));
+    const before = links.find(link => link.id === path.links[index - 1]);
+    const after = links.find(link => link.id === path.links[index]);
+    const incoming = portOnLink(before, router.id, path.nodes[index - 1]);
+    const outgoing = portOnLink(after, router.id, path.nodes[index + 1]);
+    if (!incoming || !outgoing || ports.get(incoming)?.side !== 'outside' || ports.get(outgoing)?.side !== 'inside') continue;
+
+    for (let upstream = 0; upstream < index; upstream++) {
+      const device = devices.find(item => item.id === path.nodes[upstream] && item.kind.toLowerCase() === 'router');
+      if (!device?.config || hasRouteTo(device.config, destinationIp)) continue;
+      const segments = path.links.slice(0, upstream).map((linkId, segment) => ({
+        from:path.nodes[segment], to:path.nodes[segment + 1], linkId, phase:'request' as const,
+      }));
+      segments.push({from:device.id, to:device.id, linkId:path.links[upstream], phase:'request'});
+      return {
+        nodes:path.nodes.slice(0, upstream + 1),
+        links:path.links.slice(0, upstream),
+        natBlock:{deviceId:device.id, reason:`${device.id} has no saved route to ${destinationIp}.`, phase:'request', segments},
+      };
+    }
+  }
+  return path;
 }

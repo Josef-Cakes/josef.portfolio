@@ -102,3 +102,55 @@ test('the selected PC2 and R3 endpoints use the same HSRP route in either direct
   assert.equal(findHsrpPath(devices, links, new Set(['SW4']), 'PC2', 'R3'), null);
   assert.equal(findHsrpPath(devices, links, poweredOff, 'PC2', 'R1'), null);
 });
+
+test('an isolated client cannot reach a gateway while the other client still reaches R1', () => {
+  const outage = new Set(['SW4']);
+  const isolated = buildHsrpScenario(devices, links, outage, 'PC2');
+  const reachable = buildHsrpScenario(devices, links, outage, 'PC1');
+
+  assert.equal(isolated.activeRouter, null);
+  assert.equal(isolated.path, null);
+  assert.equal(reachable.activeRouter, 'R1');
+  assert.deepEqual(reachable.path.nodes, ['PC1', 'SW3', 'SW1', 'R1', 'R3']);
+});
+
+test('PC-to-PC traffic stays on the converged switch tree without using a gateway', () => {
+  const cases = [
+    {off:[], nodes:['PC1', 'SW3', 'SW1', 'SW4', 'PC2']},
+    {off:['R1', 'R2'], nodes:['PC1', 'SW3', 'SW1', 'SW4', 'PC2']},
+    {off:['SW1'], nodes:['PC1', 'SW3', 'SW2', 'SW4', 'PC2']},
+    {off:['SW2'], nodes:['PC1', 'SW3', 'SW1', 'SW4', 'PC2']},
+  ];
+  for (const {off, nodes} of cases) {
+    const forward = findHsrpPath(devices, links, new Set(off), 'PC1', 'PC2');
+    const reply = findHsrpPath(devices, links, new Set(off), 'PC2', 'PC1');
+    assert.deepEqual(forward.nodes, nodes, off.join(', '));
+    assert.deepEqual(reply.nodes, [...nodes].reverse(), off.join(', '));
+  }
+  for (const off of [['SW3'], ['SW4'], ['SW1', 'SW2']]) {
+    assert.equal(findHsrpPath(devices, links, new Set(off), 'PC1', 'PC2'), null, off.join(', '));
+    assert.equal(findHsrpPath(devices, links, new Set(off), 'PC2', 'PC1'), null, off.join(', '));
+  }
+});
+
+test('both clients use the converged gateway path to and from the R3 loopback', () => {
+  const failures = [[], ['R1'], ['R2'], ['SW1'], ['SW2'], ['SW3'], ['SW4'], ['R1', 'SW1'], ['R1', 'SW2']];
+  for (const client of ['PC1', 'PC2']) {
+    for (const off of failures) {
+      const poweredOff = new Set(off);
+      const expected = buildHsrpScenario(devices, links, poweredOff, client).path;
+      const forward = findHsrpPath(devices, links, poweredOff, client, 'R3');
+      const reply = findHsrpPath(devices, links, poweredOff, 'R3', client);
+      assert.deepEqual(forward, expected, `${client}: ${off.join(', ')}`);
+      assert.deepEqual(reply, expected && {nodes:[...expected.nodes].reverse(), links:[...expected.links].reverse()}, `${client}: ${off.join(', ')}`);
+      if (forward) {
+        assert.equal(forward.nodes.some(id => poweredOff.has(id)), false);
+        for (let index = 0; index < forward.links.length; index++) {
+          const link = links.find(link => link.id === forward.links[index]);
+          assert.ok(link && [link.from, link.to].includes(forward.nodes[index]) &&
+            [link.from, link.to].includes(forward.nodes[index + 1]), `${client}: ${off.join(', ')}`);
+        }
+      }
+    }
+  }
+});

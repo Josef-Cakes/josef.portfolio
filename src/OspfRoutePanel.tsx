@@ -17,7 +17,7 @@ export function toggleOspfLink(disabled: ReadonlySet<string>, linkId: string) {
   return next;
 }
 
-export function OspfRoutePanel({scenario, endpoints, links, disabledLinks, onToggle, routeName, onJumpToRing, showAnalogy = true}: {
+export function OspfRoutePanel({scenario, endpoints, links, disabledLinks, onToggle, routeName, onJumpToRing, showAnalogy = true, transitOnly = false}: {
   scenario: OspfScenario;
   endpoints: string;
   links: LinkChoice[];
@@ -26,6 +26,7 @@ export function OspfRoutePanel({scenario, endpoints, links, disabledLinks, onTog
   routeName: (route: OspfRoute) => string;
   onJumpToRing?: () => void;
   showAnalogy?: boolean;
+  transitOnly?: boolean;
 }) {
   const headingId = useId();
   const [linkId, setLinkId] = useState(links[0].id);
@@ -44,6 +45,7 @@ export function OspfRoutePanel({scenario, endpoints, links, disabledLinks, onTog
     <p className="ospf-route-cost-note">{showAnalogy
       ? 'Think of links as toll roads. OSPF adds up the tolls and picks the cheapest open route. When a link goes down, it recalculates using the links still open.'
       : 'Example transit costs. The lowest available total wins.'}</p>
+    {transitOnly && <p className="ospf-route-cost-note">Example transit costs use assumed speeds and omit the destination LAN. They are not routing-table metrics.</p>}
     <ul className="ospf-route-candidates">
       {routes.map(route => {
         const isActive = active === route;

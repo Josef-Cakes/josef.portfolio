@@ -1,23 +1,25 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { buildPingSegments, describeVlanPlayback, findPhysicalPath, isPingEndpoint, selectPingEndpoint, PACKET_TRANSITION_MS, type JourneyDevice, type JourneyLink, type JourneyPath, type PingEndpoints } from './packetJourney';
 import './packet-journey.css';
+import { LabPanelButton } from './LabPanel';
 
 type PlaybackStatus = 'idle' | 'playing' | 'paused' | 'complete';
 type Playback = {status: PlaybackStatus; segment: number; run: number};
 type Point = {x: number; y: number};
 type JourneyOptions = {
   preferredNodes?: readonly string[];
+  allowedEndpoints?: readonly string[];
   resolvePath?: (source: string, destination: string) => JourneyPath | null;
 };
 
-export function usePacketJourney(devices: JourneyDevice[], links: JourneyLink[], {preferredNodes, resolvePath}: JourneyOptions = {}) {
+export function usePacketJourney(devices: JourneyDevice[], links: JourneyLink[], {preferredNodes, resolvePath, allowedEndpoints}: JourneyOptions = {}) {
   const [selection, setSelection] = useState<PingEndpoints>({sourceId:null, destinationId:null});
   const [playback, setPlayback] = useState<Playback>({status:'idle', segment:0, run:0});
   const timer = useRef({key:'', remaining:PACKET_TRANSITION_MS});
-  const endpoints = useMemo(() => devices.filter(isPingEndpoint).sort((first, second) => {
+  const endpoints = useMemo(() => devices.filter(device => isPingEndpoint(device) && (!allowedEndpoints || allowedEndpoints.includes(device.id))).sort((first, second) => {
     const pcFirst = Number(second.kind.toLowerCase() === 'pc') - Number(first.kind.toLowerCase() === 'pc');
     return pcFirst || first.label.localeCompare(second.label, undefined, {numeric:true});
-  }), [devices]);
+  }), [devices, allowedEndpoints]);
   const {sourceId, destinationId} = selection;
   const pathFor = useMemo(() => resolvePath ?? ((source: string, destination: string) => findPhysicalPath(devices, links, source, destination, preferredNodes)), [resolvePath, devices, links, preferredNodes]);
   const path = useMemo(() => sourceId && destinationId ? pathFor(sourceId, destinationId) : null, [pathFor, sourceId, destinationId]);
@@ -89,30 +91,13 @@ export function usePacketJourney(devices: JourneyDevice[], links: JourneyLink[],
 
 export type PacketJourney = ReturnType<typeof usePacketJourney>;
 
-export function revealPacketJourney(panel: HTMLElement | null) {
-  if (!panel) return;
-  const bounds = panel.getBoundingClientRect();
-  if (bounds.top < 80 || bounds.bottom > window.innerHeight) panel.scrollIntoView({block:'start', behavior:'instant'});
-}
-
-export function useRevealPacketRun({run, status}: Playback) {
-  const visualRef = useRef<HTMLDivElement>(null);
-  const previousRun = useRef(run);
-  useLayoutEffect(() => {
-    if (previousRun.current === run) return;
-    previousRun.current = run;
-    if (!document.hidden && status === 'playing') revealPacketJourney(visualRef.current);
-  }, [run, status]);
-  return visualRef;
-}
-
 export function PacketEnvelope({journey, points, mobile = false}: {journey: PacketJourney; points: Map<string, Point>; mobile?: boolean}) {
   const segment = journey.active;
   if (!journey.path || !segment || journey.playback.status === 'idle') return null;
   const from = points.get(segment.from), to = points.get(segment.to);
   if (!from || !to) return null;
   const size = mobile ? 1.5 : 1.1;
-  const dropped = journey.playback.status === 'complete' && Boolean(journey.path.acl?.blockedAt);
+  const dropped = journey.playback.status === 'complete' && Boolean(journey.path.acl?.blockedAt || journey.path.vlanBlock || journey.path.natBlock);
   const style = {
     '--packet-start':`translate(${from.x}px, ${from.y}px) scale(${size})`,
     '--packet-end':`translate(${to.x}px, ${to.y}px) scale(${size})`,
@@ -125,17 +110,18 @@ export function PacketEnvelope({journey, points, mobile = false}: {journey: Pack
   </g>;
 }
 
-export function PacketJourneySetup({journey, compact = false, poweredOff, title}: {journey: PacketJourney; compact?: boolean; poweredOff?: ReadonlySet<string>; title?: string}) {
+type EndpointControls = Pick<PacketJourney, 'selection' | 'choose' | 'reset'> & {
+  endpoints: ReadonlyArray<Pick<JourneyDevice, 'id' | 'label'>>;
+};
+
+export function PacketJourneySetup({journey, poweredOff, title = 'Ping illustration setup'}: {
+  journey: EndpointControls;
+  poweredOff?: ReadonlySet<string>;
+  title?: string;
+}) {
   const {sourceId, destinationId} = journey.selection;
   const sourceSelect = useRef<HTMLSelectElement>(null);
-  return <section className={`packet-journey-setup${compact ? ' is-compact' : ''}`} aria-label={title ?? 'Ping illustration setup'}>
-    <div className="packet-journey-heading">
-      <div><h3>{title ?? (compact ? 'Ping endpoints' : 'Illustrated ping')}</h3>{!compact && <p>Choose two devices on the map or in the menus.</p>}</div>
-      <button type="button" disabled={!sourceId && !destinationId} onClick={() => {
-        journey.reset();
-        sourceSelect.current?.focus({preventScroll:true});
-      }}>Clear</button>
-    </div>
+  return <section className="packet-journey-setup" aria-label={title}>
     <div className="packet-journey-endpoints">
       <label>Source
         <select ref={sourceSelect} value={sourceId ?? ''} onChange={event => journey.choose(event.currentTarget.value || null, 'sourceId')}>
@@ -150,6 +136,10 @@ export function PacketJourneySetup({journey, compact = false, poweredOff, title}
           {journey.endpoints.filter(device => device.id !== sourceId).map(device => <option key={device.id} value={device.id} disabled={poweredOff?.has(device.id)}>{device.label}{poweredOff?.has(device.id) ? ' · Off' : ''}</option>)}
         </select>
       </label>
+      <button type="button" className="lab-clear" disabled={!sourceId && !destinationId} onClick={() => {
+        journey.reset();
+        sourceSelect.current?.focus({preventScroll:true});
+      }}>Clear</button>
     </div>
   </section>;
 }
@@ -159,6 +149,17 @@ function segmentDescription(journey: PacketJourney, devices: JourneyDevice[]) {
   const {sourceId, destinationId} = journey.selection;
   const label = (id: string) => devices.find(device => device.id === id)?.label ?? id;
   const acl = journey.path?.acl;
+  const vlanBlock = journey.path?.vlanBlock;
+  const natBlock = journey.path?.natBlock;
+  if (natBlock && (journey.playback.status === 'complete' || (segment?.from === natBlock.deviceId && segment.to === natBlock.deviceId))) {
+    return natBlock.reason;
+  }
+  if (vlanBlock) {
+    if (journey.playback.status === 'complete' || (segment?.from === vlanBlock.atNode && segment.to === vlanBlock.atNode)) {
+      return `VLAN ${vlanBlock.vlan} cannot cross the trunk from ${label(vlanBlock.atNode)}.`;
+    }
+    if (segment) return `${label(segment.from)} sends traffic toward ${label(segment.to)}.`;
+  }
   if (journey.playback.status === 'complete' && acl?.blockedAt) {
     const drop = acl.blockedAt;
     return `${drop.deviceId} blocked the ${acl.service} ${drop.phase} on inbound ${drop.ingressPort}.`;
@@ -203,23 +204,36 @@ export function PacketJourneyPlayback({journey, devices, showPath = false, note,
   const destination = devices.find(device => device.id === journey.selection.destinationId)?.label;
   const {status} = journey.playback;
   const drop = journey.path?.acl?.blockedAt;
-  const dropped = status === 'complete' && drop;
+  const vlanBlock = journey.path?.vlanBlock;
+  const natBlock = journey.path?.natBlock;
+  const block = drop || vlanBlock || natBlock;
+  const dropped = status === 'complete' && block;
   const noRoute = Boolean(source && destination && !journey.path);
-  const stages = ['Select', 'Request', ...(drop?.phase === 'request' ? [] : ['Reply']), dropped ? 'Blocked' : 'Finish'];
+  const stages = ['Select', 'Request', ...(block?.phase === 'request' ? [] : ['Reply']), dropped ? 'Blocked' : 'Finish'];
   const activeStage = noRoute ? -1 : !journey.path ? 0 : status === 'complete' ? stages.length - 1 : journey.active?.phase === 'reply' ? 2 : 1;
   const stateLabel = dropped ? 'Blocked' : noRoute ? 'No route' : status === 'complete' ? 'Complete' : status === 'paused' ? 'Paused' : 'Playing';
   const service = journey.path?.acl?.service;
-  const vlanStep = vlans && describeVlanPlayback(journey.path, journey.active, vlans, status === 'complete');
+  const vlanStep = vlans && !vlanBlock ? describeVlanPlayback(journey.path, journey.active, vlans, status === 'complete') : undefined;
+  const route = showPath && journey.path
+    ? journey.path.nodes.map(id => devices.find(device => device.id === id)?.label ?? id).join(' → ')
+    : undefined;
   return <section className={`packet-playback${vlans ? ' is-vlan' : ''}`} aria-label={service ? `${service} playback` : 'Ping process'}>
     <div className="packet-playback-top">
-      <span className="packet-journey-kicker">{source && destination ? `${source} → ${destination}${service ? ` · ${service}` : ''}` : 'PACKET PLAYBACK'}</span>
+      <span className="packet-journey-kicker">Packet playback</span>
       {(journey.path || noRoute) && <span className={`packet-playback-state${dropped || noRoute ? ' is-blocked' : ''}`}>{stateLabel}</span>}
+      <LabPanelButton label="Packet details" iconOnly>
+        {source && destination && <h3>{source} → {destination}{service ? ` · ${service}` : ''}</h3>}
+        {route && <p className="packet-path-caption">{route}</p>}
+        {addresses && <p>{addresses.mapping}</p>}
+        {status === 'complete' && drop && <div className="packet-acl-rule"><strong>Matching rule · {drop.aclName}</strong><code>{drop.rule}</code></div>}
+        {status === 'complete' && vlanBlock && <p>VLAN {vlanBlock.vlan} is not allowed on the trunk from {vlanBlock.atNode}.</p>}
+        {status === 'complete' && natBlock && <p>{natBlock.reason}</p>}
+        <p>{note ?? 'Illustration only. Real paths depend on routes and rules.'}</p>
+      </LabPanelButton>
     </div>
-    {showPath && journey.path && <p className="packet-path-caption">{journey.path.nodes.map(id => devices.find(device => device.id === id)?.label ?? id).join(' → ')}</p>}
-    <ol className={`packet-process${dropped ? ' has-drop' : ''}`}>{stages.map((stage, index) => <li key={stage} aria-current={index === activeStage ? 'step' : undefined} className={index < activeStage ? 'is-done' : undefined}><span>{stage}</span></li>)}</ol>
+    <ol role="list" aria-label="Packet stages" className={`packet-process${dropped ? ' has-drop' : ''}`}>{stages.map((stage, index) => <li key={stage} aria-current={index === activeStage ? 'step' : undefined} className={index < activeStage ? 'is-done' : undefined}><span>{stage}</span></li>)}</ol>
     {addresses && <div className="packet-addresses">
-      <div className="packet-address-title"><strong>Packet IPs</strong><span>{addresses.mapping}</span></div>
-      <dl>
+      <dl aria-label="Packet IP addresses">
         <div className={addresses.changed === 'source' ? 'is-changed' : undefined}><dt>Source</dt><dd>{addresses.sourceIp}</dd></div>
         <div className={addresses.changed === 'destination' ? 'is-changed' : undefined}><dt>Destination</dt><dd>{addresses.destinationIp}</dd></div>
       </dl>
@@ -228,7 +242,9 @@ export function PacketJourneyPlayback({journey, devices, showPath = false, note,
       <p aria-live={status === 'playing' ? 'off' : 'polite'}>{stepText ?? vlanStep ?? segmentDescription(journey, devices)}</p>
       {journey.path && <button type="button" onClick={status === 'complete' ? journey.replay : journey.togglePlayback}>{status === 'complete' ? 'Replay' : status === 'paused' ? 'Resume' : 'Pause'}</button>}
     </div>
-    {dropped && <details className="packet-acl-rule"><summary>Matching rule <span aria-hidden="true">+</span></summary><strong>{drop.aclName}</strong><code>{drop.rule}</code></details>}
-    <p className="packet-playback-note">{note ?? 'Illustration only. Real paths depend on routes and rules.'}</p>
+    {(route || note) && <aside className="packet-context">
+      {route && <div><h3>Packet path</h3><p>{route}</p></div>}
+      {note && <div><h3>Lab note</h3><p>{note}</p></div>}
+    </aside>}
   </section>;
 }
