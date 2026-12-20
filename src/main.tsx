@@ -5,20 +5,18 @@ import packetLabs from './data/packet-labs.json';
 import citUniversitySeal from './assets/cit-university-seal.png';
 import gmailContactIcon from './assets/contact/gmail.png';
 import linkedInContactIcon from './assets/contact/linkedin.png';
-import { OspfPreview, OspfTopology } from './OspfTopology';
+import { OspfTopology } from './OspfTopology';
 import { NetworkDeviceIcon } from './NetworkSymbols';
 import { CuriosityOrbit } from './CuriosityOrbit';
-import { HomeOspfDemo } from './HomeOspfDemo';
 import { LabPageHeading, PacketLabCard, PacketLabDetail, type PacketLab } from './PacketLab';
 import { LabPanelButton } from './LabPanel';
 import { PacketJourneySetup } from './PacketJourney';
 import { ProjectCarousel } from './ProjectCarousel';
 import { PacketTransition } from './PacketTransition';
 import { ScrollMotion } from './ScrollMotion';
-import { SimulationCard } from './SimulationCard';
 import { CapstoneFlow, PoultryProphetCase, capstone } from './PoultryProphet';
 import { PACKET_TRANSITION_MS, selectPingEndpoint, type PingEndpoints } from './packetJourney';
-import { exampleHref, poultryProphetHref, resolvePortfolioRoute, type PortfolioRoute } from './portfolioRoutes';
+import { exampleHref, homeNavSectionAt, poultryProphetHref, resolvePortfolioRoute, type HomeNavSection, type PortfolioRoute } from './portfolioRoutes';
 import './style.css';
 import './interactions.css';
 import './presentation.css';
@@ -199,11 +197,6 @@ function InteractiveRoute({lab}: {lab: Lab}) {
   </section>;
 }
 
-function LabCard({lab}: {lab: Lab}) {
-  const preview = lab.diagram === 'ospf' ? <OspfPreview/> : <Diagram variant={lab.diagram}/>;
-  return <SimulationCard title={lab.shortTitle} summary={lab.summary} href={exampleHref(lab.id)} preview={preview}/>;
-}
-
 function revealContent(element: HTMLElement | null, heading = false) {
   if (!element?.animate || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
   const frames = heading
@@ -236,19 +229,23 @@ function SoftwareProject({label, title, summary, details, stack, capstoneProject
   }, [expanded, fade]);
 
   return <article className={capstoneProject ? 'software-project software-capstone' : 'software-project'} aria-labelledby={titleId}>
-    <span className="project-role">{label}</span>
-    <h3 id={titleId}>{title}</h3>
-    <p>{summary}</p>
-    {capstoneProject && <a className="software-case-link" href={poultryProphetHref} aria-label="View Poultry Prophet case study">
-      View case study <Icon name="arrow" size={16}/>
-    </a>}
-    <button className="software-project-toggle" type="button" aria-expanded={expanded} aria-controls={detailsId}
-      aria-label={`Details & tech stack for ${title}`} onClick={event => {
-        const fromPointer = event.detail > 0;
-        setDisclosure(current => ({expanded:!current.expanded, fade:fromPointer}));
-      }}>
-      Details &amp; tech stack <Icon name="chevron" size={17}/>
-    </button>
+    <div className="software-project-copy">
+      <span className="project-role">{label}</span>
+      <h3 id={titleId}>{title}</h3>
+      <p>{summary}</p>
+    </div>
+    <div className="software-project-actions">
+      {capstoneProject && <a className="software-case-link" href={poultryProphetHref} aria-label="View Poultry Prophet case study">
+        View case study <Icon name="arrow" size={16}/>
+      </a>}
+      <button className="software-project-toggle" type="button" aria-expanded={expanded} aria-controls={detailsId}
+        aria-label={`Details & tech stack for ${title}`} onClick={event => {
+          const fromPointer = event.detail > 0;
+          setDisclosure(current => ({expanded:!current.expanded, fade:fromPointer}));
+        }}>
+        Details &amp; tech stack <Icon name="chevron" size={17}/>
+      </button>
+    </div>
     <div className="software-project-details" id={detailsId} ref={detailsRef} hidden={!expanded}>
       <p>{details}</p>
       {capstoneProject && <CapstoneFlow/>}
@@ -262,7 +259,7 @@ const projectSections = [
   {id:'projects/software', title:'Software projects'},
 ];
 
-function ProjectsPage({mainRef, examplesOpen, onExamplesChange}: {mainRef: RefObject<HTMLElement|null>; examplesOpen: boolean; onExamplesChange: (open: boolean) => void}) {
+function ProjectsPage({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
   const sectionNav = useRef<HTMLElement>(null);
   const [currentSection, setCurrentSection] = useState<string>();
 
@@ -307,7 +304,7 @@ function ProjectsPage({mainRef, examplesOpen, onExamplesChange}: {mainRef: RefOb
       </section>
       <section className="software-collection" id="projects/software" tabIndex={-1} aria-labelledby="other-projects-title">
         <div className="projects-section-heading"><h2 id="other-projects-title">Software projects<span className="period">.</span></h2></div>
-        <div className="software-grid">
+        <ProjectCarousel label="Software project cards">
           <SoftwareProject {...capstone} capstoneProject/>
           <SoftwareProject label="Personal project" title="Noteworking"
             summary="A desktop prototype for documenting networking labs."
@@ -317,13 +314,8 @@ function ProjectsPage({mainRef, examplesOpen, onExamplesChange}: {mainRef: RefOb
             summary="Connected a web frontend, REST API, and PostgreSQL database."
             details="Packaged with Docker and added access controls, audit logging, and a health check."
             stack={['Web frontend', 'REST API', 'PostgreSQL', 'Docker']}/>
-        </div>
+        </ProjectCarousel>
       </section>
-      <details className="example-labs" open={examplesOpen} onToggle={event => onExamplesChange(event.currentTarget.open)}>
-        <summary><span><strong>Explore more examples</strong><small>The earlier OSPF reference and three illustrative walkthroughs</small></span><span className="example-toggle" aria-hidden="true">+</span></summary>
-        <p>The OSPF reference follows the supplied diagram; the other three are illustrative examples for learning.</p>
-        <ProjectCarousel label="Additional lab examples">{labs.map(lab => <LabCard key={lab.id} lab={lab}/>)}</ProjectCarousel>
-      </details>
     </div>
   </main>;
 }
@@ -375,10 +367,7 @@ function Landing({mainRef, motionEnabled}: {mainRef: RefObject<HTMLElement|null>
         <CuriosityOrbit motionEnabled={motionEnabled}/>
       </div>
     </section>
-    <div className="home-demo-band">
-      <div className="container"><HomeOspfDemo/></div>
-    </div>
-    <section className="projects-section home-work" aria-labelledby="selected-work-title">
+    <section className="projects-section home-work" id="selected-work" aria-labelledby="selected-work-title">
       <div className="container">
         <div className="section-top home-work-heading"><h2 className="section-heading" id="selected-work-title">Selected <em>work</em><span className="period">.</span></h2><a className="collection-link" href="#projects">All projects <Icon name="arrow" size={18}/></a></div>
         <div className="home-showcase">
@@ -427,7 +416,8 @@ function Landing({mainRef, motionEnabled}: {mainRef: RefObject<HTMLElement|null>
                 <div><dt>Databases</dt><dd>PostgreSQL, Supabase, MySQL</dd></div>
                 <div><dt>Infrastructure &amp; systems</dt><dd>Linux (Ubuntu), Bash, Docker, Ansible, Terraform, AWS, Active Directory, Windows</dd></div>
                 <div><dt>Networking &amp; security</dt><dd>IPv4 and subnetting, VLANs, routing and switching, Cisco IOS, Packet Tracer, Wireshark, Nmap, information security</dd></div>
-                <div><dt>Research &amp; learning</dt><dd>Academic and technical research · Google Search, ChatGPT, Claude</dd></div>
+                <div><dt>AI &amp; automation</dt><dd>Generative AI fundamentals, prompt design, AI-assisted software development, AI-generated output review and testing</dd></div>
+                <div><dt>Research &amp; learning</dt><dd>Academic and technical research · Google Search</dd></div>
               </dl>
             </details>
           </article>
@@ -441,8 +431,10 @@ function Landing({mainRef, motionEnabled}: {mainRef: RefObject<HTMLElement|null>
               </div>
               <p className="credential-explanation">NC II stands for National Certificate II. It confirms assessed skills in computer and network setup, maintenance, and repair.</p>
               <ul>
+                <li>Google Cybersecurity Professional Certificate (Google / Coursera)</li>
                 <li>Cisco Networking Basics badge</li>
-                <li>AWS Generative AI Foundations training badge</li>
+                <li>AWS Academy Graduate – Cloud Architecting (Training Badge)</li>
+                <li>AWS Academy Graduate – Generative AI Foundations (Training Badge)</li>
               </ul>
             </div>
             <div className="credential-group">
@@ -461,17 +453,56 @@ function Landing({mainRef, motionEnabled}: {mainRef: RefObject<HTMLElement|null>
 }
 
 function Header({route}: {route: PortfolioRoute}) {
-  const projectState = route.page === 'projects' ? 'page' : route.page === 'home' ? undefined : 'location';
-  return <header className={route.page === 'lab' || route.page === 'example' ? 'header lab-site-header' : 'header'}>
+  const headerRef = useRef<HTMLElement>(null);
+  const [readingSection, setReadingSection] = useState<HomeNavSection>();
+  useEffect(() => {
+    if (route.page !== 'home') return;
+    const sections = {
+      projects: document.getElementById('selected-work'),
+      about: document.getElementById('about'),
+      contact: document.getElementById('contact'),
+    };
+    let frame = 0;
+    const mark = () => {
+      frame = 0;
+      const marker = (headerRef.current?.getBoundingClientRect().bottom ?? 0) + 36;
+      const tops: Partial<Record<HomeNavSection, number>> = {};
+      (Object.keys(sections) as HomeNavSection[]).forEach(section => {
+        const element = sections[section];
+        if (element) tops[section] = element.getBoundingClientRect().top;
+      });
+      const atBottom = window.scrollY > 0 &&
+        window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 3;
+      const next = homeNavSectionAt(tops, marker, atBottom);
+      setReadingSection(current => current === next ? current : next);
+    };
+    const schedule = () => { if (!frame) frame = window.requestAnimationFrame(mark); };
+    mark();
+    window.addEventListener('scroll', schedule, {passive:true});
+    window.addEventListener('resize', schedule);
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : undefined;
+    const main = document.getElementById('top');
+    if (main) observer?.observe(main);
+    if (headerRef.current) observer?.observe(headerRef.current);
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+    };
+  }, [route]);
+  const projectState = route.page === 'home' ? readingSection === 'projects' ? 'location' : undefined
+    : route.page === 'projects' ? 'page' : 'location';
+  return <header ref={headerRef} className={route.page === 'lab' || route.page === 'example' ? 'header lab-site-header' : 'header'}>
     <div className="header-inner">
       <a className="brand" href="#top" aria-label="Josef Cajes / Portfolio">
-        <span className="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+        <img className="brand-icon" src="/favicon.svg?v=jc-1" width={30} height={30} alt="" aria-hidden="true"/>
         <span className="brand-name">JOSEF CAJES<span className="brand-light"> / PORTFOLIO</span></span>
       </a>
       <nav aria-label="Main navigation">
         <a href="#projects" aria-current={projectState}>Projects</a>
-        <a href="#about" aria-current={route.page === 'home' && route.section === 'about' ? 'location' : undefined}>About</a>
-        <a href="#contact" aria-current={route.page === 'home' && route.section === 'contact' ? 'location' : undefined}>Contact</a>
+        <a href="#about" aria-current={route.page === 'home' && readingSection === 'about' ? 'location' : undefined}>About</a>
+        <a href="#contact" aria-current={route.page === 'home' && readingSection === 'contact' ? 'location' : undefined}>Contact</a>
       </nav>
       <a className="header-lab-link" href="#projects/networking">Try a lab <Icon name="arrow" size={16}/></a>
       <div className="contact-shortcuts" role="group" aria-label="Quick contact">
@@ -531,13 +562,11 @@ function pageIdentity(route: PortfolioRoute) {
 
 function App(){
   const [navigation, setNavigation] = useState<{hash:string; entryId:string; restorePosition:number|undefined; transition:'none'|'page'|'section'|'arrival'}>(() => ({hash:window.location.hash, entryId:typeof window.history.state?.portfolioEntry === 'string' ? window.history.state.portfolioEntry as string : `portfolio-${Date.now()}-${Math.random().toString(36).slice(2)}`, restorePosition:typeof window.history.state?.portfolioScroll === 'number' ? window.history.state.portfolioScroll as number : undefined, transition:'none'}));
-  const [examplesOpen, setExamplesOpen] = useState(() => window.history.state?.portfolioExamplesOpen === true);
   const [motionEnabled, setMotionEnabled] = useState(true);
   const [pendingPacket, setPendingPacket] = useState<{id:number; hash:string}|null>(null);
   const pendingPacketRef = useRef<{id:number; hash:string}|null>(null);
   const packetCounter = useRef(0);
   const completePacketRef = useRef<(id:number) => void>(() => {});
-  const examplesOpenRef = useRef(examplesOpen);
   const hash = navigation.hash;
   const route = useMemo(() => resolvePortfolioRoute(hash), [hash]);
   const mainRef = useRef<HTMLElement>(null);
@@ -547,7 +576,6 @@ function App(){
   const entryCounter = useRef(0);
   const lastProjectsEntry = useRef<string|null>(null);
   const navigateRef = useRef<(nextHash:string, fromPointer?:boolean) => void>(nextHash => {window.location.hash = nextHash;});
-  const saveViewRef = useRef<() => void>(() => {});
   const scrollPositions = useRef(new Map<string, number>());
   const focusTargets = useRef(new Map<string, string>(typeof window.history.state?.portfolioFocus === 'string' ? [[navigation.entryId, window.history.state.portfolioFocus]] : []));
   const selectedLab: PacketLab | undefined = route.page === 'lab' ? packetLabs.find(lab => lab.id === route.id) : undefined;
@@ -576,9 +604,8 @@ function App(){
     };
     const saveViewToHistory = () => {
       if (window.history.state?.portfolioEntry !== activeEntry.current) return;
-      window.history.replaceState({...stateFor(activeEntry.current, true), portfolioScroll:window.scrollY, portfolioFocus:focusTargets.current.get(activeEntry.current), portfolioExamplesOpen:examplesOpenRef.current}, '', window.location.href);
+      window.history.replaceState({...stateFor(activeEntry.current, true), portfolioScroll:window.scrollY, portfolioFocus:focusTargets.current.get(activeEntry.current)}, '', window.location.href);
     };
-    saveViewRef.current = saveViewToHistory;
     let scrollSaveTimer: number|undefined;
     const cancelScrollSave = () => {
       if (scrollSaveTimer !== undefined) window.clearTimeout(scrollSaveTimer);
@@ -659,10 +686,6 @@ function App(){
       }
       const nextHash = window.location.hash;
       if (typeof event.state?.portfolioFocus === 'string') focusTargets.current.set(entryId, event.state.portfolioFocus);
-      if (typeof event.state?.portfolioExamplesOpen === 'boolean') {
-        examplesOpenRef.current = event.state.portfolioExamplesOpen;
-        setExamplesOpen(event.state.portfolioExamplesOpen);
-      }
       activeHash.current = nextHash;
       activeEntry.current = entryId;
       if (resolvePortfolioRoute(nextHash).page === 'projects') lastProjectsEntry.current = entryId;
@@ -752,7 +775,7 @@ function App(){
   else if (selectedLab) page = <PacketLabDetail key={selectedLab.id} lab={selectedLab} nextLab={packetLabs[(packetLabs.findIndex(lab => lab.id === selectedLab.id)+1)%packetLabs.length]} mainRef={mainRef}/>;
   else if (selectedExample) page = <ExampleDetail key={selectedExample.id} lab={selectedExample} nextLab={labs[(labs.findIndex(lab => lab.id === selectedExample.id)+1)%labs.length]} mainRef={mainRef}/>;
   else if (route.page === 'case-study') page = <PoultryProphetCase mainRef={mainRef}/>;
-  else if (route.page === 'projects') page = <ProjectsPage mainRef={mainRef} examplesOpen={examplesOpen} onExamplesChange={open => {examplesOpenRef.current = open; setExamplesOpen(open); saveViewRef.current();}}/>;
+  else if (route.page === 'projects') page = <ProjectsPage mainRef={mainRef}/>;
   else page = <Landing mainRef={mainRef} motionEnabled={motionEnabled}/>;
 
   const backToTop = () => {

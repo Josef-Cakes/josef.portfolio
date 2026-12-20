@@ -5,7 +5,7 @@ import typescript from 'typescript';
 
 const source = readFileSync(new URL('../src/portfolioRoutes.ts', import.meta.url), 'utf8');
 const javascript = typescript.transpileModule(source, {compilerOptions: {module: typescript.ModuleKind.ESNext, target: typescript.ScriptTarget.ES2022}}).outputText;
-const { resolvePortfolioRoute, labHref, exampleHref, poultryProphetHref } = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString('base64')}`);
+const { resolvePortfolioRoute, labHref, exampleHref, poultryProphetHref, homeNavSectionAt } = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString('base64')}`);
 
 test('home sections and the project collection have distinct shareable routes', () => {
   assert.deepEqual(resolvePortfolioRoute(''), {page:'home', section:'top'});
@@ -35,4 +35,13 @@ test('malformed and incomplete project links return a recoverable missing-projec
   assert.deepEqual(resolvePortfolioRoute('#projects/labs'), {page:'not-found'});
   assert.deepEqual(resolvePortfolioRoute('#projects/labs/%E0%A4%A'), {page:'not-found'});
   assert.deepEqual(resolvePortfolioRoute('#projects/unknown/item'), {page:'not-found'});
+});
+
+test('home navigation follows the reading position and leaves the hero unselected', () => {
+  assert.equal(homeNavSectionAt({projects:400,about:800,contact:1200}, 120, false), undefined);
+  assert.equal(homeNavSectionAt({projects:100,about:800,contact:1200}, 120, false), 'projects');
+  assert.equal(homeNavSectionAt({projects:-600,about:50,contact:800}, 120, false), 'about');
+  assert.equal(homeNavSectionAt({projects:-900,about:-500,contact:100}, 120, false), 'contact');
+  assert.equal(homeNavSectionAt({projects:-900,about:-500,contact:300}, 120, true), 'contact');
+  assert.equal(homeNavSectionAt({projects:400,about:800,contact:1200}, 120, false), undefined);
 });

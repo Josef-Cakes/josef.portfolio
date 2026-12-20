@@ -35,3 +35,14 @@ export function labHref(id: string): string {
 export function exampleHref(id: string): string {
   return `#projects/examples/${encodeURIComponent(id)}`;
 }
+
+export type HomeNavSection = 'projects' | 'about' | 'contact';
+
+/** Determine the current reading section without rewriting the URL or history. */
+export function homeNavSectionAt(
+  tops: Partial<Record<HomeNavSection, number>>, marker: number, atBottom: boolean,
+): HomeNavSection | undefined {
+  if (atBottom && tops.contact !== undefined) return 'contact';
+  const order: HomeNavSection[] = ['contact', 'about', 'projects'];
+  return order.find(section => tops[section] !== undefined && tops[section]! <= marker);
+}
