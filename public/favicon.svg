@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Josef Villanueva Cajes — JC route monogram</title>
-  <rect x="1" y="1" width="62" height="62" rx="13" fill="#292821"/>
-  <g fill="none" stroke="#F7F2E8" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 17h15v22c0 7-4.5 11-10 11-4 0-7-2-9-5"/>
-    <path d="M54 20c-3-3-6.5-4.5-10.5-4.5C35 15.5 31 22 31 32s4 16.5 12.5 16.5c4 0 7.5-1.5 10.5-4.5"/>
-  </g>
-  <circle cx="54" cy="20" r="4.3" fill="#D99B73" stroke="#292821" stroke-width="1.4"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>Josef Cajes — J</title><rect x="1" y="1" width="62" height="62" rx="12" fill="#000"/><path fill="#fff" transform="translate(12 14) scale(.16529) translate(-182 -408)" d="M306 415 Q306 408 313 408 H416 Q424 408 424 415 V548 C424 596 398 622 354 622 H249 C210 622 182 596 182 560 V545 Q182 538 189 538 H225 Q232 538 232 545 V550 C232 565 242 574 258 574 H347 C365 574 375 563 375 548 V455 Q375 451 370 451 H313 Q306 451 306 445 Z"/></svg>

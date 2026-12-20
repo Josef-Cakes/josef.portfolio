@@ -15,8 +15,10 @@ import { ProjectCarousel } from './ProjectCarousel';
 import { PacketTransition } from './PacketTransition';
 import { ScrollMotion } from './ScrollMotion';
 import { CapstoneFlow, PoultryProphetCase, capstone } from './PoultryProphet';
+import { OwnCase, ownProject } from './OwnCase';
+import { VisitCounter } from './VisitCounter';
 import { PACKET_TRANSITION_MS, selectPingEndpoint, type PingEndpoints } from './packetJourney';
-import { exampleHref, homeNavSectionAt, poultryProphetHref, resolvePortfolioRoute, type HomeNavSection, type PortfolioRoute } from './portfolioRoutes';
+import { exampleHref, homeNavSectionAt, ownHref, poultryProphetHref, resolvePortfolioRoute, type HomeNavSection, type PortfolioRoute } from './portfolioRoutes';
 import './style.css';
 import './interactions.css';
 import './presentation.css';
@@ -208,13 +210,14 @@ function revealContent(element: HTMLElement | null, heading = false) {
   });
 }
 
-function SoftwareProject({label, title, summary, details, stack, capstoneProject = false}: {
+function SoftwareProject({label, title, summary, details, stack, capstoneProject = false, caseHref}: {
   label: string;
   title: string;
   summary: string;
   details: string;
   stack: string[];
   capstoneProject?: boolean;
+  caseHref?: string;
 }) {
   const id = useId();
   const [{expanded, fade}, setDisclosure] = useState({expanded:false, fade:false});
@@ -235,7 +238,7 @@ function SoftwareProject({label, title, summary, details, stack, capstoneProject
       <p>{summary}</p>
     </div>
     <div className="software-project-actions">
-      {capstoneProject && <a className="software-case-link" href={poultryProphetHref} aria-label="View Poultry Prophet case study">
+      {(capstoneProject || caseHref) && <a className="software-case-link" href={caseHref ?? poultryProphetHref} aria-label={`View ${title} case study`}>
         View case study <Icon name="arrow" size={16}/>
       </a>}
       <button className="software-project-toggle" type="button" aria-expanded={expanded} aria-controls={detailsId}
@@ -306,6 +309,7 @@ function ProjectsPage({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
         <div className="projects-section-heading"><h2 id="other-projects-title">Software projects<span className="period">.</span></h2></div>
         <ProjectCarousel label="Software project cards">
           <SoftwareProject {...capstone} capstoneProject/>
+          <SoftwareProject {...ownProject} caseHref={ownHref}/>
           <SoftwareProject label="Personal project" title="Noteworking"
             summary="A desktop prototype for documenting networking labs."
             details="Records lab objectives, commands, verification results, and troubleshooting notes."
@@ -322,6 +326,7 @@ function ProjectsPage({mainRef}: {mainRef: RefObject<HTMLElement|null>}) {
 
 const contactEmail = 'josefcajes777@gmail.com';
 const contactLinkedIn = 'https://www.linkedin.com/in/cajes-josef';
+const contactGitHub = 'https://github.com/Josef-Cakes';
 
 function ContactLinks() {
   const [copyStatus, setCopyStatus] = useState('');
@@ -351,6 +356,7 @@ function ContactLinks() {
       <span className="contact-copy-status" role="status">{copyStatus}</span>
     </div>
     <a className="contact-placeholder linkedin-link" href={contactLinkedIn} target="_blank" rel="noreferrer">LinkedIn profile <Icon name="up" size={18}/></a>
+    <a className="contact-placeholder linkedin-link" href={contactGitHub} target="_blank" rel="noreferrer">GitHub profile <Icon name="up" size={18}/></a>
   </div>;
 }
 
@@ -409,8 +415,8 @@ function Landing({mainRef, motionEnabled}: {mainRef: RefObject<HTMLElement|null>
               <img src={citUniversitySeal} width={52} height={52} alt="" decoding="async"/>
               <p><strong>BS Information Technology</strong><br/>Cebu Institute of Technology–University<br/>Expected June 2027</p>
             </div>
-            <details className="education-skills">
-              <summary>Technical skills <Icon name="chevron" size={16}/></summary>
+            <section className="education-skills" aria-labelledby="technical-skills-title">
+              <h5 id="technical-skills-title">Technical skills</h5>
               <dl>
                 <div><dt>Software development</dt><dd>Python, Java, Spring Boot, React, Next.js, TypeScript, Node.js, Git</dd></div>
                 <div><dt>Databases</dt><dd>PostgreSQL, Supabase, MySQL</dd></div>
@@ -419,7 +425,7 @@ function Landing({mainRef, motionEnabled}: {mainRef: RefObject<HTMLElement|null>
                 <div><dt>AI &amp; automation</dt><dd>Generative AI fundamentals, prompt design, AI-assisted software development, AI-generated output review and testing</dd></div>
                 <div><dt>Research &amp; learning</dt><dd>Academic and technical research · Google Search</dd></div>
               </dl>
-            </details>
+            </section>
           </article>
           <article>
             <h4>Credentials &amp; study</h4>
@@ -496,8 +502,10 @@ function Header({route}: {route: PortfolioRoute}) {
   return <header ref={headerRef} className={route.page === 'lab' || route.page === 'example' ? 'header lab-site-header' : 'header'}>
     <div className="header-inner">
       <a className="brand" href="#top" aria-label="Josef Cajes / Portfolio">
-        <img className="brand-icon" src="/favicon.svg?v=jc-1" width={30} height={30} alt="" aria-hidden="true"/>
-        <span className="brand-name">JOSEF CAJES<span className="brand-light"> / PORTFOLIO</span></span>
+        <picture className="brand-picture">
+          <source media="(max-width: 350px)" srcSet="/favicon.svg?v=josef-1"/>
+          <img className="brand-wordmark" src="/josef-wordmark.svg?v=josef-1" width={1172} height={214} alt="" aria-hidden="true"/>
+        </picture>
       </a>
       <nav aria-label="Main navigation">
         <a href="#projects" aria-current={projectState}>Projects</a>
@@ -730,7 +738,7 @@ function App(){
   }, []);
 
   useLayoutEffect(() => {
-    document.title = missing ? 'Project not found — Josef Cajes' : selectedLab ? `${selectedLab.title} — Josef Cajes` : selectedExample ? `${selectedExample.shortTitle} — Josef Cajes` : route.page === 'case-study' ? `${capstone.title} — Josef Cajes` : route.page === 'projects' ? 'Projects & labs — Josef Cajes' : 'Josef Cajes — Networking & Infrastructure';
+    document.title = missing ? 'Project not found — Josef Cajes' : selectedLab ? `${selectedLab.title} — Josef Cajes` : selectedExample ? `${selectedExample.shortTitle} — Josef Cajes` : route.page === 'case-study' ? `${capstone.title} — Josef Cajes` : route.page === 'own-case-study' ? 'OWN. — Josef Cajes' : route.page === 'projects' ? 'Projects & labs — Josef Cajes' : 'Josef Cajes — Networking & Infrastructure';
     const savedPosition = navigation.restorePosition;
     const sectionId = pageSection(route);
     if (savedPosition !== undefined) {
@@ -775,6 +783,7 @@ function App(){
   else if (selectedLab) page = <PacketLabDetail key={selectedLab.id} lab={selectedLab} nextLab={packetLabs[(packetLabs.findIndex(lab => lab.id === selectedLab.id)+1)%packetLabs.length]} mainRef={mainRef}/>;
   else if (selectedExample) page = <ExampleDetail key={selectedExample.id} lab={selectedExample} nextLab={labs[(labs.findIndex(lab => lab.id === selectedExample.id)+1)%labs.length]} mainRef={mainRef}/>;
   else if (route.page === 'case-study') page = <PoultryProphetCase mainRef={mainRef}/>;
+  else if (route.page === 'own-case-study') page = <OwnCase mainRef={mainRef}/>;
   else if (route.page === 'projects') page = <ProjectsPage mainRef={mainRef}/>;
   else page = <Landing mainRef={mainRef} motionEnabled={motionEnabled}/>;
 
@@ -791,7 +800,7 @@ function App(){
     {pendingPacket && <PacketTransition key={pendingPacket.id} onComplete={() => completePacketRef.current(pendingPacket.id)}/>}
     <footer>
       <div className="container footer-inner">
-        <div className="footer-identity"><strong>Josef Cajes</strong><span>Lab walkthroughs are simulated.</span></div>
+        <div className="footer-identity"><strong>Josef Cajes</strong><span>Lab walkthroughs are simulated.</span><VisitCounter/></div>
         <div className="footer-actions">
           <a className="footer-credits" href="/skill-icon-credits.txt">Icon credits</a>
           <details className="footer-motion">

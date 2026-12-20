@@ -5,7 +5,7 @@ import typescript from 'typescript';
 
 const source = readFileSync(new URL('../src/portfolioRoutes.ts', import.meta.url), 'utf8');
 const javascript = typescript.transpileModule(source, {compilerOptions: {module: typescript.ModuleKind.ESNext, target: typescript.ScriptTarget.ES2022}}).outputText;
-const { resolvePortfolioRoute, labHref, exampleHref, poultryProphetHref, homeNavSectionAt } = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString('base64')}`);
+const { resolvePortfolioRoute, labHref, exampleHref, poultryProphetHref, ownHref, homeNavSectionAt } = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString('base64')}`);
 
 test('home sections and the project collection have distinct shareable routes', () => {
   assert.deepEqual(resolvePortfolioRoute(''), {page:'home', section:'top'});
@@ -44,4 +44,12 @@ test('home navigation follows the reading position and leaves the hero unselecte
   assert.equal(homeNavSectionAt({projects:-900,about:-500,contact:100}, 120, false), 'contact');
   assert.equal(homeNavSectionAt({projects:-900,about:-500,contact:300}, 120, true), 'contact');
   assert.equal(homeNavSectionAt({projects:400,about:800,contact:1200}, 120, false), undefined);
+});
+
+
+test('OWN has a separate, refreshable case study route', () => {
+  assert.equal(ownHref, '#projects/software/own');
+  assert.deepEqual(resolvePortfolioRoute(ownHref), {page:'own-case-study'});
+  assert.deepEqual(resolvePortfolioRoute(ownHref + '/'), {page:'own-case-study'});
+  assert.deepEqual(resolvePortfolioRoute(poultryProphetHref), {page:'case-study'});
 });
