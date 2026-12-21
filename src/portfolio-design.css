@@ -3,6 +3,8 @@
   --portfolio-paper: #ece5d7;
   --portfolio-surface: #f7f2e8;
   --portfolio-tint: #e3daca;
+  --portfolio-section-soft: #f7f2e8;
+  --portfolio-section-alt: #e4e9df;
   --portfolio-ink: #292821;
   --portfolio-text: #585446;
   --portfolio-line: #c3b8a5;
@@ -387,9 +389,10 @@ h2.section-heading {
 .qualification-profile img { border-radius: 50%; background: var(--portfolio-logo-paper); }
 .about-background>.background-grid { gap: clamp(18px, 4vw, 52px); }
 .about-background .background-grid article {
-  padding: 16px 0 0;
-  border-top: 1px solid var(--portfolio-line);
-  background: transparent;
+  padding: var(--portfolio-panel-pad);
+  border: 1px solid var(--portfolio-line);
+  border-radius: var(--portfolio-panel-radius);
+  background: var(--portfolio-section-soft);
 }
 .background-grid h4 { margin-bottom: 12px; font-size: 16px; }
 .education-skills { margin: 24px 0 0; padding: 18px 0 0; border-top: 1px solid var(--portfolio-line); }
@@ -535,3 +538,30 @@ h2.section-heading {
 .visit-digit-reel > span { display:block; height:1.2em; line-height:1.2; flex:none; font-size:inherit; }
 @keyframes visit-digit-roll { from { transform:translateY(0); } to { transform:translateY(-50%); } }
 @media (prefers-reduced-motion:reduce) { .visit-digit-reel { animation:none; transform:translateY(-50%); } }
+
+/* Shared section surfaces: alternate warm paper and muted sage for orientation. */
+.about-background .background-grid > article:nth-child(even) { background: var(--portfolio-section-alt); }
+.projects-page :is(.project-collection, .software-collection) {
+  padding: var(--portfolio-panel-pad);
+  margin-block-start: clamp(20px, 3.6vw, 44px);
+  border: 1px solid var(--portfolio-line);
+  border-radius: var(--portfolio-panel-radius);
+  background: var(--portfolio-section-soft);
+}
+.projects-page .software-collection { background: var(--portfolio-section-alt); }
+.capstone-case > .container > .capstone-case-section {
+  max-width: none;
+  margin-block: clamp(16px, 2.6vw, 30px);
+  padding: var(--portfolio-panel-pad);
+  border: 1px solid var(--portfolio-line);
+  border-radius: var(--portfolio-panel-radius);
+  background: var(--portfolio-section-soft);
+}
+.capstone-case > .container > .capstone-case-section:nth-child(even) { background: var(--portfolio-section-alt); }
+.story-content > article {
+  padding: var(--portfolio-panel-pad);
+  border: 1px solid var(--portfolio-line);
+  border-radius: var(--portfolio-panel-radius);
+  background: var(--portfolio-section-soft);
+}
+.story-content > article:nth-of-type(even) { background: var(--portfolio-section-alt); }

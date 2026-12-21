@@ -1,11 +1,9 @@
-import { useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import dashboard from './assets/own/dashboard.png';
 import setup from './assets/own/session-setup.png';
 import session from './assets/own/session.png';
 import welcomeMotion from './assets/own/welcome-motion.gif';
 import welcomePoster from './assets/own/welcome-motion-poster.webp';
-import startMotion from './assets/own/session-start-motion.gif';
-import startPoster from './assets/own/session-start-motion-poster.webp';
 import './own-case.css';
 
 export const ownProject = {
@@ -23,10 +21,25 @@ const screens = [
 ];
 
 function OwnMotion({title,gif,poster}:{title:string;gif:string;poster:string}) {
-  const [play,setPlay] = useState(0);
-  return <figure className="own-motion-example">
-    <img key={play} src={play ? `${gif}?replay=${play}` : poster} width={360} height={408} alt={`${title}: OWN, WON, NOW`} loading="lazy" decoding="async"/>
-    <figcaption><strong>{title}</strong><button className="own-motion-button" type="button" onClick={()=>setPlay(current=>current+1)}>{play ? 'Replay transition' : 'Play transition'}</button></figcaption>
+  const figure = useRef<HTMLElement>(null);
+  const [visible,setVisible] = useState(false);
+  const [pageVisible,setPageVisible] = useState(!document.hidden);
+  const [playing,setPlaying] = useState(()=>!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(()=>{
+    const query=window.matchMedia('(prefers-reduced-motion: reduce)');
+    const updateMotion=()=>setPlaying(!query.matches);
+    const updatePage=()=>setPageVisible(!document.hidden);
+    query.addEventListener('change',updateMotion);
+    document.addEventListener('visibilitychange',updatePage);
+    const observer=typeof IntersectionObserver==='undefined' ? undefined : new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting),{threshold:0.1});
+    if(observer && figure.current) observer.observe(figure.current);
+    else setVisible(true);
+    return ()=>{query.removeEventListener('change',updateMotion);document.removeEventListener('visibilitychange',updatePage);observer?.disconnect();};
+  },[]);
+  const active=playing&&visible&&pageVisible;
+  return <figure ref={figure} className="own-motion-example">
+    <img src={active ? gif : poster} width={360} height={408} alt={`${title}: OWN, WON, NOW`} loading="lazy" decoding="async"/>
+    <figcaption><strong>{title}</strong><button className="own-motion-button" type="button" onClick={()=>setPlaying(current=>!current)}>{playing ? 'Pause transition' : 'Play transition'}</button></figcaption>
   </figure>;
 }
 
@@ -50,9 +63,8 @@ export function OwnCase({mainRef}:{mainRef:RefObject<HTMLElement|null>}) {
         <p>The first-run welcome introduces the calmer home with a sunrise illustration and the brief OWN → WON → NOW wordmark. Starting a session reuses the same 1.39-second letter motion, respecting the device's motion settings.</p>
         <div className="own-motion-grid">
           <OwnMotion title="Welcome wordmark" gif={welcomeMotion} poster={welcomePoster}/>
-          <OwnMotion title="Starting a session" gif={startMotion} poster={startPoster}/>
         </div>
-        <p className="own-animation-note">Short, replayable GIFs rendered from OWN's original artwork and native letter-path timing. No video downloads or automatic playback.</p>
+        <p className="own-animation-note">A short looping GIF rendered from OWN's original artwork and native letter-path timing. It plays only while visible, with a pause control and reduced-motion support.</p>
       </section>
       <section className="capstone-case-section" aria-labelledby="own-screens-title">
         <h2 id="own-screens-title">From home to a session</h2>
@@ -77,9 +89,9 @@ export function OwnCase({mainRef}:{mainRef:RefObject<HTMLElement|null>}) {
         <ul className="project-stack" aria-label="Technology stack" role="list">{ownProject.stack.map(tool=><li key={tool}>{tool}</li>)}</ul></div>
       </section>
       <section className="capstone-case-section" aria-labelledby="own-testing-title">
-        <h2 id="own-testing-title">Engineering and testing</h2><p>Real-device testing revealed lag while scrolling All Apps. Icons are now decoded on background workers and held in a bounded memory cache, keeping costly image loading away from the interface thread.</p>
-        <div className="own-metrics"><div><strong>46</strong><span>Unit tests passed</span></div><div><strong>3.0 MB</strong><span>Test APK size</span></div><div><strong>14 ms</strong><span>95th percentile frame time</span></div></div>
-        <p className="own-test-note">Samsung Galaxy A16, one verified All Apps scroll run: 1 janky frame out of 1,224. Results are device-specific; not a guarantee of identical performance elsewhere. The app is an active private test build, not a published Play Store release.</p>
+        <h2 id="own-testing-title">Engineering and testing</h2><p>OWN separates temporary session permissions from the user’s permanent app preferences, so adding or removing an app during a session does not change future sessions. The native launcher keeps rules and private thoughts on the device, and testing checks session transitions, access behavior, and responsive performance.</p>
+        <div className="own-metrics"><div><strong>3.0 MB</strong><span>Test APK size</span></div><div><strong>14 ms</strong><span>95th-percentile frame time in device test</span></div></div>
+        <p className="own-test-note">Performance varies by device. OWN is currently a private test build, not a Play Store release.</p>
       </section>
     </div>
   </main>;
