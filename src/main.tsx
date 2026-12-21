@@ -502,7 +502,7 @@ function Header({route}: {route: PortfolioRoute}) {
   return <header ref={headerRef} className={route.page === 'lab' || route.page === 'example' ? 'header lab-site-header' : 'header'}>
     <div className="header-inner">
       <a className="brand" href="#top" aria-label="Josef Cajes / Portfolio">
-        <img className="brand-icon" src="/favicon.svg?v=josef-1" width={40} height={40} alt="" aria-hidden="true"/>
+        <img className="brand-icon" src="/j-mark.svg" width={40} height={40} alt="" aria-hidden="true"/>
       </a>
       <nav aria-label="Main navigation">
         <a href="#projects" aria-current={projectState}>Projects</a>
